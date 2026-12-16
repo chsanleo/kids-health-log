@@ -1,0 +1,652 @@
+{
+  "_help": "Travel information used in Vaccines > Travel. 'travel.regions[].consider' lists keys of 'travel.vaccines'. 'travel.countries' maps region key -> countries; 'travel.lists' are the country flags. 'min_ages.items[].min_months' / 'max_months' drive the per-child eligibility. Keys starting with _ are comments.",
+  "travel": {
+    "title": "Travel vaccines by region",
+    "note": "What the CDC Yellow Book 2026 says about where each disease occurs. Risk often affects only part of a country and changes over time: use this to prepare questions for the International Vaccination Centre (CVI), which decides for each child and trip. Ask for an appointment 4 to 8 weeks before travelling.",
+    "vaccines": {
+      "routine": {
+        "name": "Routine calendar up to date (incl. MMR)",
+        "who": "All international travel. Infants 6-11 months: early MMR dose.",
+        "url": "https://www.cdc.gov/yellow-book/hcp/family-travel/travel-vaccine-recommendations-for-infants-and-children.html"
+      },
+      "hepA": {
+        "name": "Hepatitis A",
+        "who": "Unvaccinated travellers to countries of high (parts of Africa and Asia) or intermediate (parts of Asia, Central and South America, eastern Europe) endemicity, for any trip length.",
+        "url": "https://www.cdc.gov/yellow-book/hcp/travel-associated-infections-diseases/hepatitis-a.html"
+      },
+      "typhoid": {
+        "name": "Typhoid",
+        "who": "Endemic in Africa, Asia and Latin America; greatest risk in South Asia. From 2 years. Higher risk when visiting friends and relatives.",
+        "url": "https://www.cdc.gov/yellow-book/hcp/travel-associated-infections-diseases/typhoid-and-paratyphoid-fever.html"
+      },
+      "yf": {
+        "name": "Yellow fever",
+        "who": "Sub-Saharan Africa and tropical South America (see country list). From 9 months; never under 6 months. Certificate valid from 10 days after the dose and for life. Some countries require it at entry.",
+        "url": "https://www.cdc.gov/yellow-book/hcp/travel-associated-infections-diseases/yellow-fever.html"
+      },
+      "je": {
+        "name": "Japanese encephalitis",
+        "who": "Asia and parts of the western Pacific. Recommended for stays of 1 month or more, moving there or frequent trips; consider for shorter rural or outdoor trips. Not for short city trips.",
+        "url": "https://www.cdc.gov/yellow-book/hcp/travel-associated-infections-diseases/japanese-encephalitis.html"
+      },
+      "rabies": {
+        "name": "Rabies (pre-exposure)",
+        "who": "Dog rabies in Africa, parts of Central and South America, and Asia. Consider when contact with animals is likely or treatment after a bite would be hard to get quickly (rural areas). Children are at greater risk.",
+        "url": "https://www.cdc.gov/yellow-book/hcp/travel-associated-infections-diseases/rabies.html"
+      },
+      "men": {
+        "name": "Meningococcal ACWY",
+        "who": "Meningitis belt of sub-Saharan Africa in the dry season (about December to June), from 2 months. Required for Hajj/Umrah pilgrims from 1 year (conjugate vaccine within 5 years).",
+        "url": "https://www.cdc.gov/yellow-book/hcp/travel-associated-infections-diseases/meningococcal-disease.html"
+      },
+      "tbe": {
+        "name": "Tick-borne encephalitis",
+        "who": "Western and northern Europe to northern and eastern Asia, April to November. For extensive tick exposure: hiking, camping, forests, picking mushrooms or berries. From 1 year.",
+        "url": "https://www.cdc.gov/yellow-book/hcp/travel-associated-infections-diseases/tick-borne-encephalitis.html"
+      },
+      "cholera": {
+        "name": "Cholera",
+        "who": "Only areas with active transmission; not routinely recommended for most travellers. Oral vaccine from 2 years.",
+        "url": "https://www.cdc.gov/yellow-book/hcp/travel-associated-infections-diseases/cholera.html"
+      },
+      "polio": {
+        "name": "Polio booster",
+        "who": "Areas with poliovirus circulation in the last 12 months (wild virus endemic only in Afghanistan and Pakistan; vaccine-derived virus in countries of Africa and Asia). The list changes: check before travel. Stays over 4 weeks may require proof of a dose 4 weeks to 12 months before leaving.",
+        "url": "https://www.cdc.gov/yellow-book/hcp/travel-associated-infections-diseases/poliomyelitis.html"
+      },
+      "malaria": {
+        "name": "Malaria (no vaccine: tablets + bite prevention)",
+        "who": "Large areas of Africa and Latin America, parts of the Caribbean, the South Pacific and Asia (South, Southeast, Middle East). Children usually also take antimalarial tablets, dosed by weight.",
+        "url": "https://www.cdc.gov/yellow-book/hcp/travel-associated-infections-diseases/malaria.html"
+      }
+    },
+    "regions": [
+      {
+        "key": "europe",
+        "name": "Europe",
+        "consider": [
+          "routine",
+          "tbe",
+          "hepA"
+        ],
+        "notes": "Tick-borne encephalitis mainly in the Baltic states, Czech Republic, Slovenia, also Austria, Germany, Italy, Sweden, Switzerland, Ukraine and the UK. Hepatitis A intermediate in parts of eastern Europe."
+      },
+      {
+        "key": "north_africa_me",
+        "name": "North Africa and Middle East",
+        "consider": [
+          "routine",
+          "hepA",
+          "typhoid",
+          "rabies",
+          "men",
+          "polio",
+          "malaria"
+        ],
+        "notes": "Meningococcal ACWY is mandatory for Hajj/Umrah. Malaria only in parts of the Middle East. Check the polio list for the specific country."
+      },
+      {
+        "key": "subsaharan",
+        "name": "Sub-Saharan Africa",
+        "consider": [
+          "routine",
+          "yf",
+          "hepA",
+          "typhoid",
+          "rabies",
+          "men",
+          "malaria",
+          "cholera",
+          "polio"
+        ],
+        "notes": "Yellow fever in many countries (see list) and often required at entry. Meningitis belt from Senegal to Ethiopia, December to June. Malaria in large areas."
+      },
+      {
+        "key": "south_asia",
+        "name": "South Asia (India, Pakistan, Bangladesh, Nepal, Sri Lanka...)",
+        "consider": [
+          "routine",
+          "typhoid",
+          "hepA",
+          "je",
+          "rabies",
+          "malaria",
+          "polio"
+        ],
+        "notes": "Greatest typhoid risk worldwide (most travellers' cases come from Bangladesh, India and Pakistan). Wild polio endemic in Afghanistan and Pakistan."
+      },
+      {
+        "key": "southeast_asia",
+        "name": "Southeast Asia (Thailand, Vietnam, Indonesia, Philippines...)",
+        "consider": [
+          "routine",
+          "hepA",
+          "typhoid",
+          "je",
+          "rabies",
+          "malaria"
+        ],
+        "notes": "Japanese encephalitis present across the region; risk depends on season, rural stays and duration."
+      },
+      {
+        "key": "east_asia",
+        "name": "East and Central Asia (China, Mongolia, Japan, Korea, Kazakhstan)",
+        "consider": [
+          "routine",
+          "hepA",
+          "typhoid",
+          "je",
+          "rabies",
+          "tbe"
+        ],
+        "notes": "Japanese encephalitis in China (all provinces except Qinghai) and Japan. Tick-borne encephalitis in north-eastern China, Mongolia and sporadically Hokkaido. See the detailed China section below."
+      },
+      {
+        "key": "latam",
+        "name": "Latin America and the Caribbean",
+        "consider": [
+          "routine",
+          "yf",
+          "hepA",
+          "typhoid",
+          "rabies",
+          "malaria"
+        ],
+        "notes": "Yellow fever in tropical South America, Panama and Trinidad and Tobago (often only part of the country). Malaria in large areas of Latin America and parts of the Caribbean."
+      },
+      {
+        "key": "oceania",
+        "name": "Oceania and the Pacific",
+        "consider": [
+          "routine",
+          "je",
+          "malaria"
+        ],
+        "notes": "Japanese encephalitis in parts of northern Australia (Outer Torres Strait Islands, Tiwi Islands, parts of the mainland). Malaria in parts of the South Pacific."
+      },
+      {
+        "key": "north_america",
+        "name": "North America (USA, Canada)",
+        "consider": [
+          "routine"
+        ],
+        "notes": "Keep the routine calendar up to date, including MMR."
+      }
+    ],
+    "lists": {
+      "yf": [
+        "Angola",
+        "Benin",
+        "Burkina Faso",
+        "Burundi",
+        "Cameroon",
+        "Central African Republic",
+        "Chad",
+        "Republic of the Congo",
+        "Cote d'Ivoire",
+        "DR Congo",
+        "Equatorial Guinea",
+        "Ethiopia",
+        "Gabon",
+        "The Gambia",
+        "Ghana",
+        "Guinea",
+        "Guinea-Bissau",
+        "Kenya",
+        "Liberia",
+        "Mali",
+        "Mauritania",
+        "Niger",
+        "Nigeria",
+        "Senegal",
+        "Sierra Leone",
+        "South Sudan",
+        "Sudan",
+        "Togo",
+        "Uganda",
+        "Argentina",
+        "Bolivia",
+        "Brazil",
+        "Colombia",
+        "Ecuador",
+        "French Guiana",
+        "Guyana",
+        "Panama",
+        "Paraguay",
+        "Peru",
+        "Suriname",
+        "Trinidad and Tobago",
+        "Venezuela"
+      ],
+      "men_belt": [
+        "Senegal",
+        "The Gambia",
+        "Guinea",
+        "Guinea-Bissau",
+        "Mali",
+        "Burkina Faso",
+        "Cote d'Ivoire",
+        "Ghana",
+        "Togo",
+        "Benin",
+        "Nigeria",
+        "Niger",
+        "Chad",
+        "Cameroon",
+        "Sudan",
+        "South Sudan",
+        "Eritrea",
+        "Ethiopia"
+      ],
+      "men_near": [
+        "Mauritania",
+        "Central African Republic",
+        "DR Congo",
+        "Uganda",
+        "Rwanda",
+        "Burundi",
+        "Kenya",
+        "Tanzania"
+      ],
+      "polio_wild": [
+        "Afghanistan",
+        "Pakistan"
+      ],
+      "tbe": [
+        "Estonia",
+        "Latvia",
+        "Lithuania",
+        "Czech Republic",
+        "Slovenia",
+        "Russia",
+        "Austria",
+        "Germany",
+        "Italy",
+        "Sweden",
+        "Switzerland",
+        "Ukraine",
+        "United Kingdom",
+        "China",
+        "Kazakhstan",
+        "Mongolia",
+        "Japan"
+      ],
+      "je_examples": [
+        "China",
+        "India",
+        "Indonesia",
+        "Thailand",
+        "Vietnam",
+        "Japan",
+        "Australia"
+      ]
+    },
+    "countries": {
+      "europe": [
+        "Andorra",
+        "Austria",
+        "Belgium",
+        "Bulgaria",
+        "Croatia",
+        "Czech Republic",
+        "Denmark",
+        "Estonia",
+        "Finland",
+        "France",
+        "Germany",
+        "Greece",
+        "Hungary",
+        "Iceland",
+        "Ireland",
+        "Italy",
+        "Latvia",
+        "Lithuania",
+        "Luxembourg",
+        "Netherlands",
+        "Norway",
+        "Poland",
+        "Portugal",
+        "Romania",
+        "Russia",
+        "Serbia",
+        "Slovakia",
+        "Slovenia",
+        "Sweden",
+        "Switzerland",
+        "Ukraine",
+        "United Kingdom"
+      ],
+      "north_africa_me": [
+        "Algeria",
+        "Egypt",
+        "Libya",
+        "Morocco",
+        "Tunisia",
+        "Iran",
+        "Iraq",
+        "Israel",
+        "Jordan",
+        "Lebanon",
+        "Oman",
+        "Qatar",
+        "Saudi Arabia",
+        "Syria",
+        "Turkey",
+        "United Arab Emirates",
+        "Yemen"
+      ],
+      "subsaharan": [
+        "Angola",
+        "Benin",
+        "Botswana",
+        "Burkina Faso",
+        "Burundi",
+        "Cameroon",
+        "Cape Verde",
+        "Central African Republic",
+        "Chad",
+        "Republic of the Congo",
+        "Cote d'Ivoire",
+        "DR Congo",
+        "Equatorial Guinea",
+        "Eritrea",
+        "Ethiopia",
+        "Gabon",
+        "The Gambia",
+        "Ghana",
+        "Guinea",
+        "Guinea-Bissau",
+        "Kenya",
+        "Liberia",
+        "Madagascar",
+        "Malawi",
+        "Mali",
+        "Mauritania",
+        "Mozambique",
+        "Namibia",
+        "Niger",
+        "Nigeria",
+        "Rwanda",
+        "Senegal",
+        "Sierra Leone",
+        "Somalia",
+        "South Africa",
+        "South Sudan",
+        "Sudan",
+        "Tanzania",
+        "Togo",
+        "Uganda",
+        "Zambia",
+        "Zimbabwe"
+      ],
+      "south_asia": [
+        "Afghanistan",
+        "Bangladesh",
+        "Bhutan",
+        "India",
+        "Maldives",
+        "Nepal",
+        "Pakistan",
+        "Sri Lanka"
+      ],
+      "southeast_asia": [
+        "Brunei",
+        "Cambodia",
+        "Indonesia",
+        "Laos",
+        "Malaysia",
+        "Myanmar",
+        "Philippines",
+        "Singapore",
+        "Thailand",
+        "Timor-Leste",
+        "Vietnam"
+      ],
+      "east_asia": [
+        "China",
+        "Hong Kong",
+        "Macau",
+        "Taiwan",
+        "Japan",
+        "Mongolia",
+        "North Korea",
+        "South Korea",
+        "Kazakhstan"
+      ],
+      "latam": [
+        "Argentina",
+        "Belize",
+        "Bolivia",
+        "Brazil",
+        "Chile",
+        "Colombia",
+        "Costa Rica",
+        "Cuba",
+        "Dominican Republic",
+        "Ecuador",
+        "El Salvador",
+        "French Guiana",
+        "Guatemala",
+        "Guyana",
+        "Haiti",
+        "Honduras",
+        "Jamaica",
+        "Mexico",
+        "Nicaragua",
+        "Panama",
+        "Paraguay",
+        "Peru",
+        "Suriname",
+        "Trinidad and Tobago",
+        "Uruguay",
+        "Venezuela"
+      ],
+      "oceania": [
+        "Australia",
+        "Fiji",
+        "New Zealand",
+        "Papua New Guinea",
+        "Samoa",
+        "Solomon Islands",
+        "Vanuatu"
+      ],
+      "north_america": [
+        "Canada",
+        "United States"
+      ]
+    },
+    "official": [
+      {
+        "title": "Ministerio de Sanidad - La salud tambien viaja (travellers' guide)",
+        "url": "https://www.sanidad.gob.es/areas/sanidadExterior/laSaludTambienViaja/home.htm"
+      },
+      {
+        "title": "Ministerio de Sanidad - personalised advice and CVI appointment",
+        "url": "https://www.sanidad.gob.es/va/areas/sanidadExterior/laSaludTambienViaja/centrosVacunacionInternacional/sisaex-vac.htm"
+      }
+    ]
+  },
+  "min_ages": {
+    "title": "Travel vaccines: from what age can they get them?",
+    "note": "Minimum ages and schedules from the CDC Yellow Book 2026 (US-licensed products). Products sold in Spain can have different leaflets; the CVI doctor decides. Eligibility below is calculated from each child's birth date.",
+    "items": [
+      {
+        "vaccine": "MMR early dose",
+        "min_months": 6,
+        "schedule": "1 dose at 6-11 months before travel; then the 2 normal doses from 12 months (the early dose does not count).",
+        "max_months": 11
+      },
+      {
+        "vaccine": "Influenza",
+        "min_months": 6,
+        "schedule": "Yearly. Under 9 years and first time: 2 doses at least 4 weeks apart."
+      },
+      {
+        "vaccine": "Hepatitis A",
+        "min_months": 6,
+        "schedule": "From 6 months for travel; a dose before 12 months does not count, so 2 more doses at least 6 months apart from 12 months."
+      },
+      {
+        "vaccine": "Japanese encephalitis (Ixiaro)",
+        "min_months": 2,
+        "schedule": "2 doses 28 days apart (ages 2 months to 17 years); booster possible after 1 year or more.",
+        "max_months": 215
+      },
+      {
+        "vaccine": "Rabies (pre-exposure)",
+        "min_months": 0,
+        "schedule": "No minimum age stated. 2 doses at least 7 days apart."
+      },
+      {
+        "vaccine": "Tick-borne encephalitis",
+        "min_months": 12,
+        "schedule": "3 doses: 2nd 1-3 months after the 1st (ages 1-15), 3rd 5-12 months after the 2nd; booster after 3 years or more."
+      },
+      {
+        "vaccine": "Typhoid, injectable (Vi)",
+        "min_months": 24,
+        "schedule": "1 dose; booster after 2 years if still needed."
+      },
+      {
+        "vaccine": "Typhoid, oral (Ty21a)",
+        "min_months": 72,
+        "schedule": "4 capsules, one every other day; booster every 5 years if indicated."
+      },
+      {
+        "vaccine": "Hepatitis B (accelerated)",
+        "min_months": 0,
+        "schedule": "Normally already given in the hexavalent vaccine. Accelerated course 0, 1, 2 and 12 months if needed before travel."
+      },
+      {
+        "vaccine": "Yellow fever",
+        "min_months": 9,
+        "schedule": "1 dose, valid for life; certificate valid from 10 days after. Never under 6 months; 6-8 months only in special cases."
+      },
+      {
+        "vaccine": "Meningococcal ACWY (travel)",
+        "min_months": 2,
+        "schedule": "For the meningitis belt in the dry season; schedule depends on the product. Hajj/Umrah: required from 1 year."
+      },
+      {
+        "vaccine": "Cholera (oral)",
+        "min_months": 24,
+        "schedule": "Only for areas with active transmission; not routinely recommended."
+      }
+    ],
+    "source": {
+      "title": "CDC Yellow Book 2026 - Travel vaccine recommendations for infants and children",
+      "url": "https://www.cdc.gov/yellow-book/hcp/family-travel/travel-vaccine-recommendations-for-infants-and-children.html"
+    }
+  },
+  "china_travel": {
+    "title": "Travelling to China with children (visiting family)",
+    "timing": "Ask for an appointment at an International Vaccination Centre (CVI) 4 to 8 weeks before the trip (Ministry of Health appointment page). Some courses (Japanese encephalitis, tick-borne encephalitis, rabies) need several doses spread over weeks.",
+    "costs": "CVI fee (tasa 058): 19.46 EUR per vaccination for rabies, tick-borne encephalitis, polio and yellow fever (note of 10 Dec 2025; no exemption for children mentioned). Calendar vaccines are free at your health centre. Other travel vaccines that are sold in pharmacies (with prescription) are paid by you unless your community funds them: NOT VERIFIED per vaccine, ask at the CVI.",
+    "vfr_note": "Children visiting relatives usually stay longer, eat at home and go outside big cities, so most guides treat them as higher risk than tourists.",
+    "items": [
+      {
+        "vaccine": "Routine calendar up to date",
+        "who": "All children. Do not plan to finish a series in China.",
+        "when": "Before travel",
+        "cost": "Free (SNS)",
+        "source": "CDC Yellow Book, China"
+      },
+      {
+        "vaccine": "MMR early dose",
+        "who": "Infants 6-11 months travelling abroad (CDC). This dose does not count for the Spanish calendar.",
+        "when": "Before travel",
+        "cost": "Ask paediatrician or CVI (funding NOT VERIFIED)",
+        "source": "CDC Travelers' Health, China (clinician view)"
+      },
+      {
+        "vaccine": "Hepatitis A",
+        "who": "Unvaccinated travellers aged 1 year or older (CDC).",
+        "when": "Before travel",
+        "cost": "Free only where in the regional calendar (Cataluna, Ceuta, Melilla); otherwise pharmacy (NOT VERIFIED)",
+        "source": "CDC Travelers' Health, China; AEP 2026"
+      },
+      {
+        "vaccine": "Hepatitis B",
+        "who": "Already in the Spanish calendar (hexavalent). Endemic in China.",
+        "when": "Check record",
+        "cost": "Free (SNS)",
+        "source": "CDC Yellow Book, China"
+      },
+      {
+        "vaccine": "Typhoid",
+        "who": "Strongly consider for rural travel and for those visiting friends and relatives (CDC). Low risk in big cities. Minimum age depends on product: ask the CVI.",
+        "when": "Before travel",
+        "cost": "Not in the CVI fee list; pharmacy purchase likely (NOT VERIFIED)",
+        "source": "CDC Yellow Book, China"
+      },
+      {
+        "vaccine": "Japanese encephalitis",
+        "who": "Stays over 1 month, or shorter stays with rural areas, outdoor activity or no air conditioning / screens / bed nets. In China's own national schedule since 2008.",
+        "when": "Course must finish before travel: ask the CVI",
+        "cost": "Not in the CVI fee list (NOT VERIFIED)",
+        "source": "CDC Yellow Book, China"
+      },
+      {
+        "vaccine": "Rabies (pre-exposure)",
+        "who": "Strongly consider for rural or long stays. Any dog bite is high risk, also in cities. Two doses one week apart.",
+        "when": "Before travel",
+        "cost": "CVI fee 19.46 EUR (tasa 058)",
+        "source": "CDC Yellow Book, China; Ministerio de Sanidad tasa 058"
+      },
+      {
+        "vaccine": "Tick-borne encephalitis",
+        "who": "Forest hiking or camping in northern and western China (also parts of Tibet and Yunnan), mid-April to July.",
+        "when": "Before travel",
+        "cost": "CVI fee 19.46 EUR (tasa 058)",
+        "source": "CDC Yellow Book, China; Ministerio de Sanidad tasa 058"
+      },
+      {
+        "vaccine": "Influenza",
+        "who": "Be up to date with the vaccine available in Spain before leaving.",
+        "when": "Season before travel",
+        "cost": "Free 6-59 months (SNS campaign)",
+        "source": "CDC Yellow Book, China"
+      },
+      {
+        "vaccine": "Yellow fever",
+        "who": "Not recommended for China (CDC).",
+        "when": "-",
+        "cost": "-",
+        "source": "CDC Travelers' Health, China"
+      }
+    ],
+    "other": [
+      "Malaria: WHO declared China malaria-free in 2021; prevent insect bites anyway.",
+      "Dengue: mainly southern provinces in summer; all year in southern Yunnan and Hainan. Use repellent and nets.",
+      "Avoid markets selling live animals (avian influenza).",
+      "Air pollution: children are more affected; check the air-quality forecast. Ordinary masks do not filter fine particles.",
+      "If a child has fever after the trip, tell the doctor where you travelled."
+    ],
+    "sources": [
+      {
+        "title": "CDC Yellow Book 2026 - China",
+        "url": "https://www.cdc.gov/yellow-book/hcp/asia/china.html"
+      },
+      {
+        "title": "CDC Travelers' Health - China",
+        "url": "https://wwwnc.cdc.gov/travel/destinations/traveler/none/china"
+      },
+      {
+        "title": "Ministerio de Sanidad - Tasa 058 (10 Dec 2025)",
+        "url": "https://www.sanidad.gob.es/areas/sanidadExterior/laSaludTambienViaja/centrosVacunacionInternacional/docs/Nota_Tasa_058_10dic2025.pdf"
+      },
+      {
+        "title": "AEP 2026 calendar (Anales de Pediatria)",
+        "url": "https://doi.org/10.1016/j.anpedi.2025.504051"
+      },
+      {
+        "title": "CDC Yellow Book 2026 - Travel vaccines for infants and children (minimum ages)",
+        "url": "https://www.cdc.gov/yellow-book/hcp/family-travel/travel-vaccine-recommendations-for-infants-and-children.html"
+      },
+      {
+        "title": "Ministerio de Sanidad - CVI appointment (4-8 weeks)",
+        "url": "https://www.sanidad.gob.es/va/areas/sanidadExterior/laSaludTambienViaja/centrosVacunacionInternacional/sisaex-vac.htm"
+      }
+    ]
+  }
+}

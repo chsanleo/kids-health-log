@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kids Health Log</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%232f6f5e'/></svg>">
+</head>
+<body>
+<header>
+  <h1>Kids Health Log</h1>
+  <div id="child-chips" class="chips"></div>
+</header>
+<nav id="tabs"></nav>
+<nav id="subtabs"></nav>
+<div id="alerts"></div>
+<main id="view"></main>
+
+<dialog id="dialog">
+  <form id="dialog-form" method="dialog">
+    <h2 id="dialog-title"></h2>
+    <div id="dialog-fields"></div>
+    <p id="dialog-error" class="error"></p>
+    <div class="dialog-actions">
+      <button type="button" id="dialog-delete" class="danger">Delete</button>
+      <span class="spacer"></span>
+      <button type="button" id="dialog-cancel">Cancel</button>
+      <button type="submit" id="dialog-save" class="primary">Save</button>
+    </div>
+  </form>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>

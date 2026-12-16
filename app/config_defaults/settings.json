@@ -1,0 +1,53 @@
+{
+  "_help": "App settings. Days and minutes control when automatic alerts appear. Edit, save and reload the page. Keys starting with _ are comments.",
+  "settings": {
+    "reference_data_retrieved": "2026-12-15",
+    "alerts": {
+      "medicine_expiry_warning_days": 60,
+      "medicine_expiry_alert_days": 30,
+      "vaccine_alert_days": 7,
+      "document_expiry_warning_days": 180,
+      "document_expiry_alert_days": 90,
+      "treatment_dose_alert_minutes": 30,
+      "checkup_reminder_days_before": 14,
+      "hide_alert_days": 30
+    },
+    "travel_default_region": "east_asia",
+    "child_colours": [
+      "#2f6f5e",
+      "#c0573a",
+      "#3a64b0",
+      "#8a5bb0",
+      "#b08a1f",
+      "#2c8a9a"
+    ],
+    "max_photo_side_px": 2000,
+    "suggested_reminders": [
+      {
+        "title": "Download a backup",
+        "repeat": "monthly",
+        "text": "Settings > Children & backup > Download backup, and copy it outside this computer."
+      },
+      {
+        "title": "Review medicines at home",
+        "repeat": "monthly",
+        "text": "Home > Medicines > only to review. Take expired ones to the pharmacy collection point."
+      },
+      {
+        "title": "Review reference data in the config folder",
+        "repeat": "yearly",
+        "text": "RUNBOOK section 9: check calendar, phones and fees against the official pages."
+      },
+      {
+        "title": "Check passports / ID before travelling",
+        "repeat": "none",
+        "text": "Expiry dates of passports and ID cards; visa requirements of the destination."
+      },
+      {
+        "title": "Test restoring a backup",
+        "repeat": "none",
+        "text": "RUNBOOK section 5.5."
+      }
+    ]
+  }
+}

@@ -1,0 +1,1030 @@
+{
+  "_help": "Phone numbers and International Vaccination Centres. Edit, save and reload the page. Each centre is [community, province, city, centre, phone, email]. 'priority_province' is shown first in Vaccines > Travel. Keys starting with _ are comments.",
+  "useful_numbers": {
+    "items": [
+      {
+        "name": "Emergencies",
+        "phone": "112",
+        "note": "Any emergency, 24 h, free."
+      },
+      {
+        "name": "Poison information (Servicio de Informacion Toxicologica)",
+        "phone": "915 620 420",
+        "note": "24 h, every day. Have the product's box or label at hand."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Ministerio de Justicia - Servicio de Informacion Toxicologica",
+        "url": "https://www.mjusticia.gob.es/es/institucional/organismos/instituto-nacional/servicios/servicio-informacion/servicio-informacion1"
+      }
+    ]
+  },
+  "cvi": {
+    "title": "International Vaccination Centres (CVI) by province",
+    "note": "Extracted from the Ministry page on 2026-12-14; Valencia province shown first. Phones change: confirm on the official page before calling. In the Comunitat Valenciana, international vaccination in public hospitals is delegated to the Conselleria de Sanidad (BOE agreement of 30 Sep 2024). In Andalucia, hospital CVI appointments go through Salud Responde 955 54 50 60.",
+    "official_url": "https://www.sanidad.gob.es/areas/sanidadExterior/laSaludTambienViaja/centrosVacunacionInternacional/centrosvacu.htm",
+    "centres": [
+      [
+        "Andalucia",
+        "Almeria",
+        "Almeria",
+        "Sanidad Exterior",
+        "950 75 94 18",
+        "citaviajero.almeria@correo.gob.es"
+      ],
+      [
+        "Andalucia",
+        "Almeria",
+        "Almeria",
+        "Hospital Universitario Torrecardenas (CVI)",
+        "955 54 50 60",
+        ""
+      ],
+      [
+        "Andalucia",
+        "Cadiz",
+        "Cadiz",
+        "Sanidad Exterior",
+        "956 98 92 24",
+        "vacunacion_internacional.cadiz@correo.gob.es"
+      ],
+      [
+        "Andalucia",
+        "Cadiz",
+        "Jerez de la Frontera",
+        "Hospital Jerez de la Frontera (CVI)",
+        "955 54 50 60",
+        ""
+      ],
+      [
+        "Andalucia",
+        "Cadiz",
+        "Algeciras",
+        "Sanidad Exterior",
+        "956 98 90 45",
+        "sanidad.algeciras.cadiz@correo.gob.es"
+      ],
+      [
+        "Andalucia",
+        "Cordoba",
+        "Cordoba",
+        "Hospital Reina Sofia (CVI)",
+        "955 54 50 60",
+        ""
+      ],
+      [
+        "Andalucia",
+        "Granada",
+        "Granada",
+        "Hospital Universitario Virgen de las Nieves (CVI)",
+        "955 54 50 60",
+        ""
+      ],
+      [
+        "Andalucia",
+        "Huelva",
+        "Huelva",
+        "Sanidad Exterior",
+        "959 75 90 50",
+        "todos_sanidad.huelva@correo.gob.es"
+      ],
+      [
+        "Andalucia",
+        "Huelva",
+        "Huelva",
+        "Hospital Juan Ramon Jimenez (CVI)",
+        "955 54 50 60",
+        ""
+      ],
+      [
+        "Andalucia",
+        "Jaen",
+        "Jaen",
+        "Hospital Universitario de Jaen (CVI)",
+        "955 54 50 60",
+        ""
+      ],
+      [
+        "Andalucia",
+        "Malaga",
+        "Malaga",
+        "Sanidad Exterior",
+        "952 98 94 80 / 81 / 82",
+        "centrodevacunacion.malaga@correo.gob.es"
+      ],
+      [
+        "Andalucia",
+        "Malaga",
+        "Malaga",
+        "Hospital Regional Universitario de Malaga (CVI)",
+        "955 54 50 60",
+        ""
+      ],
+      [
+        "Andalucia",
+        "Malaga",
+        "Malaga",
+        "Hospital Virgen de la Victoria (CVI)",
+        "955 54 50 60",
+        ""
+      ],
+      [
+        "Andalucia",
+        "Sevilla",
+        "Sevilla",
+        "Sanidad Exterior",
+        "955 56 90 08 / 955 56 93 55",
+        "sanidadexterior_chs.sevilla@correo.gob.es"
+      ],
+      [
+        "Andalucia",
+        "Sevilla",
+        "Sevilla",
+        "Hospital Universitario Virgen de la Macarena (CVI)",
+        "955 54 50 60",
+        ""
+      ],
+      [
+        "Andalucia",
+        "Sevilla",
+        "Sevilla",
+        "Hospital Universitario Nuestra Senora de Valme (CVI)",
+        "955 54 50 60",
+        ""
+      ],
+      [
+        "Aragon",
+        "Huesca",
+        "Huesca",
+        "Subdireccion Provincial de Salud Publica de Huesca",
+        "974 29 33 88 (switchboard 974 29 32 00)",
+        ""
+      ],
+      [
+        "Aragon",
+        "Teruel",
+        "Teruel",
+        "Subdireccion Provincial de Salud Publica de Teruel",
+        "978 64 11 57",
+        ""
+      ],
+      [
+        "Aragon",
+        "Zaragoza",
+        "Zaragoza",
+        "Subdireccion Provincial de Salud Publica de Zaragoza",
+        "976 71 50 00",
+        ""
+      ],
+      [
+        "Canarias",
+        "Las Palmas",
+        "Las Palmas de Gran Canaria",
+        "Sanidad Exterior",
+        "928 999 110 / 928 999 111",
+        "cvi.laspalmas@correo.gob.es"
+      ],
+      [
+        "Canarias",
+        "Santa Cruz de Tenerife",
+        "Santa Cruz de Tenerife",
+        "Sanidad Exterior",
+        "922 99 92 10",
+        "cvi.sctenerife@correo.gob.es"
+      ],
+      [
+        "Cantabria",
+        "Cantabria",
+        "Santander",
+        "Sanidad Exterior",
+        "942 99 90 62 / 70",
+        "cvi.cantabria@correo.gob.es"
+      ],
+      [
+        "Castilla-La Mancha",
+        "Albacete",
+        "Albacete",
+        "Hospital General de Albacete",
+        "967 59 71 00 / 967 59 72 58",
+        ""
+      ],
+      [
+        "Castilla-La Mancha",
+        "Ciudad Real",
+        "Ciudad Real",
+        "Hospital General de Ciudad Real",
+        "926 27 80 00 ext. 78886",
+        ""
+      ],
+      [
+        "Castilla-La Mancha",
+        "Ciudad Real",
+        "Alcazar de San Juan",
+        "Complejo Hospitalario La Mancha-Centro",
+        "926 58 05 00 / 900 25 25 25 / 926 54 77 00",
+        ""
+      ],
+      [
+        "Castilla-La Mancha",
+        "Cuenca",
+        "Cuenca",
+        "Hospital Virgen de La Luz",
+        "969 17 99 00",
+        ""
+      ],
+      [
+        "Castilla-La Mancha",
+        "Guadalajara",
+        "Guadalajara",
+        "Hospital Universitario de Guadalajara",
+        "web appointment",
+        ""
+      ],
+      [
+        "Castilla-La Mancha",
+        "Toledo",
+        "Talavera de la Reina",
+        "Hospital Nuestra Senora del Prado",
+        "web form",
+        "citasvacunas.gaita@sescam.jccm.es"
+      ],
+      [
+        "Castilla-La Mancha",
+        "Toledo",
+        "Toledo",
+        "Hospital Universitario de Toledo",
+        "925 269 200 ext. 44098 / 44100",
+        ""
+      ],
+      [
+        "Castilla y Leon",
+        "Avila",
+        "Avila",
+        "Servicio Territorial de Sanidad",
+        "920 064 500",
+        ""
+      ],
+      [
+        "Castilla y Leon",
+        "Burgos",
+        "Burgos",
+        "Servicio Territorial de Sanidad",
+        "947 105 021",
+        ""
+      ],
+      [
+        "Castilla y Leon",
+        "Leon",
+        "Leon",
+        "Servicio Territorial de Sanidad",
+        "987 296 380",
+        ""
+      ],
+      [
+        "Castilla y Leon",
+        "Palencia",
+        "Palencia",
+        "Servicio Territorial de Sanidad",
+        "979 715 437",
+        ""
+      ],
+      [
+        "Castilla y Leon",
+        "Salamanca",
+        "Salamanca",
+        "Servicio Territorial de Sanidad (Edificio ESAUM)",
+        "923 296 885 (also 923 296 022 ext. 851818 / 851792)",
+        ""
+      ],
+      [
+        "Castilla y Leon",
+        "Segovia",
+        "Segovia",
+        "Servicio Territorial de Sanidad",
+        "921 417 101",
+        ""
+      ],
+      [
+        "Castilla y Leon",
+        "Soria",
+        "Soria",
+        "Servicio Territorial de Sanidad",
+        "975 23 66 00",
+        ""
+      ],
+      [
+        "Castilla y Leon",
+        "Valladolid",
+        "Valladolid",
+        "Servicio Territorial de Sanidad",
+        "983 412 327 (switchboard 983 413 760)",
+        ""
+      ],
+      [
+        "Castilla y Leon",
+        "Valladolid",
+        "Valladolid",
+        "Hospital Clinico Universitario de Valladolid (Medicina Preventiva)",
+        "983 420 000 ext. 86498",
+        ""
+      ],
+      [
+        "Castilla y Leon",
+        "Zamora",
+        "Zamora",
+        "Servicio Territorial de Sanidad",
+        "980 547 442",
+        ""
+      ],
+      [
+        "Cataluna",
+        "Barcelona",
+        "Barcelona",
+        "Sanidad Exterior",
+        "93 520 97 11 / 93 520 96 63 / 64",
+        "cvi.barcelona@correo.gob.es"
+      ],
+      [
+        "Cataluna",
+        "Barcelona",
+        "Barcelona",
+        "Unitat de Medicina Tropical Drassanes",
+        "93 489 44 08",
+        "ccee.drassanes@vhebron.net"
+      ],
+      [
+        "Cataluna",
+        "Barcelona",
+        "L'Hospitalet de Llobregat",
+        "Hospital de Bellvitge (Medicina Preventiva)",
+        "93 260 75 00 ext. 2498",
+        "vacunes@bellvitgehospital.cat"
+      ],
+      [
+        "Cataluna",
+        "Barcelona",
+        "Barcelona",
+        "Hospital Clinic (SAVI)",
+        "93 227 93 00",
+        ""
+      ],
+      [
+        "Cataluna",
+        "Barcelona",
+        "Sabadell",
+        "Parc Tauli - Unitat d'Atencio al Viatger",
+        "93 723 10 10 (option 1, then 1)",
+        ""
+      ],
+      [
+        "Cataluna",
+        "Barcelona",
+        "Badalona",
+        "Salut Internacional Metropolitana Nord (CAP La Salut)",
+        "93 326 89 01 / 902 111 444",
+        ""
+      ],
+      [
+        "Cataluna",
+        "Barcelona",
+        "Vic",
+        "CAP Osona (ICS)",
+        "902 111 444 / 93 326 89 01",
+        ""
+      ],
+      [
+        "Cataluna",
+        "Barcelona",
+        "Terrassa",
+        "Hospital de Terrassa (Salut Internacional)",
+        "93 731 00 07",
+        "atencioalciutada@cst.cat"
+      ],
+      [
+        "Cataluna",
+        "Barcelona",
+        "Barcelona",
+        "Hospital del Mar",
+        "93 248 38 82",
+        "atencioalviatger@hospitaldelmar.cat"
+      ],
+      [
+        "Cataluna",
+        "Girona",
+        "Salt",
+        "Hospital de Santa Caterina (IAS)",
+        "972 18 26 00",
+        ""
+      ],
+      [
+        "Cataluna",
+        "Lleida",
+        "Lleida",
+        "Espai Salut (ICS)",
+        "973 116 025",
+        "espaisalut.lleida.ics@gencat.cat"
+      ],
+      [
+        "Cataluna",
+        "Tarragona",
+        "Tarragona",
+        "Sanidad Exterior",
+        "977 99 90 80 / 84",
+        "cvi.tarragona@correo.gob.es"
+      ],
+      [
+        "Cataluna",
+        "Tarragona",
+        "Tortosa",
+        "Salut Internacional Terres de l'Ebre (ICS)",
+        "93 326 89 01 (appointments 902 111 444)",
+        ""
+      ],
+      [
+        "Madrid",
+        "Madrid",
+        "Madrid",
+        "Sanidad Exterior",
+        "91 272 94 41 / 42 / 43",
+        "vacui.fcosil.madrid@correo.gob.es"
+      ],
+      [
+        "Madrid",
+        "Madrid",
+        "Madrid",
+        "Hospital La Paz - Carlos III",
+        "91 453 26 72 / 2780",
+        ""
+      ],
+      [
+        "Madrid",
+        "Madrid",
+        "Madrid",
+        "Centro Monografico de Salud Internacional (Ayuntamiento)",
+        "010 (from Madrid) / 914 800 010",
+        "msconsultadelviajero@madrid.es"
+      ],
+      [
+        "Madrid",
+        "Madrid",
+        "Madrid",
+        "Hospital 12 de Octubre (Vacunacion y Consejo al Viajero)",
+        "91 779 26 59",
+        ""
+      ],
+      [
+        "Madrid",
+        "Madrid",
+        "Madrid",
+        "CVI Comunidad de Madrid",
+        "91 411 11 40",
+        ""
+      ],
+      [
+        "Madrid",
+        "Madrid",
+        "Mostoles",
+        "Hospital Universitario de Mostoles",
+        "91 664 80 81",
+        ""
+      ],
+      [
+        "Madrid",
+        "Madrid",
+        "Alcala de Henares",
+        "Hospital Universitario Principe de Asturias",
+        "91 887 81 00 ext. 408323",
+        "vacunacioninternacional.hupa@salud.madrid.org"
+      ],
+      [
+        "Navarra",
+        "Navarra",
+        "Pamplona",
+        "Sanidad Exterior",
+        "948 97 93 10",
+        "cvi.pamplona@correo.gob.es"
+      ],
+      [
+        "Comunitat Valenciana",
+        "Alicante",
+        "Alicante",
+        "Sanidad Exterior",
+        "965 019 440 / 41",
+        "vacunas.alicante@correo.gob.es"
+      ],
+      [
+        "Comunitat Valenciana",
+        "Alicante",
+        "Alcoy",
+        "Hospital Virgen de los Lirios",
+        "686 360 132",
+        ""
+      ],
+      [
+        "Comunitat Valenciana",
+        "Alicante",
+        "Vila Joiosa",
+        "Hospital Marina Baixa",
+        "966 907 310",
+        "preventiva_dsmb@gva.es"
+      ],
+      [
+        "Comunitat Valenciana",
+        "Alicante",
+        "Denia",
+        "Hospital de Denia",
+        "966 42 90 00 (switchboard)",
+        ""
+      ],
+      [
+        "Comunitat Valenciana",
+        "Alicante",
+        "Sant Joan d'Alacant",
+        "Hospital Universitario San Juan",
+        "965 169 587",
+        "cvi_husju@gva.es"
+      ],
+      [
+        "Comunitat Valenciana",
+        "Alicante",
+        "Elda",
+        "Hospital General Universitario de Elda",
+        "966 410 732 / 966 410 734",
+        "mpreventiva_elda@gva.es"
+      ],
+      [
+        "Comunitat Valenciana",
+        "Alicante",
+        "Alicante",
+        "Hospital General Universitario Dr. Balmis",
+        "965 933 346",
+        ""
+      ],
+      [
+        "Comunitat Valenciana",
+        "Alicante",
+        "Elx",
+        "Hospital General Universitario de Elx",
+        "966 616 754 / 966 616 147",
+        "preventiva_elx@gva.es"
+      ],
+      [
+        "Comunitat Valenciana",
+        "Alicante",
+        "Orihuela",
+        "Hospital Vega Baja",
+        "965 749 165",
+        ""
+      ],
+      [
+        "Comunitat Valenciana",
+        "Alicante",
+        "Elche",
+        "Hospital Universitario del Vinalopo",
+        "966 679 595",
+        "vacunainternacional@vinaloposalud.com"
+      ],
+      [
+        "Comunitat Valenciana",
+        "Alicante",
+        "Torrevieja",
+        "Hospital Universitario de Torrevieja",
+        "965 695 449",
+        "cvi_torrevieja@gva.es"
+      ],
+      [
+        "Comunitat Valenciana",
+        "Castellon",
+        "Castellon",
+        "Sanidad Exterior",
+        "964 75 93 53 / 54",
+        "sanidad_vacunas.castellon@correo.gob.es"
+      ],
+      [
+        "Comunitat Valenciana",
+        "Castellon",
+        "Vinaros",
+        "Hospital de Vinaros",
+        "964 477 287",
+        ""
+      ],
+      [
+        "Comunitat Valenciana",
+        "Castellon",
+        "Castellon",
+        "Hospital General Universitario de Castellon",
+        "964 725 049",
+        ""
+      ],
+      [
+        "Comunitat Valenciana",
+        "Castellon",
+        "Vila-real",
+        "Hospital Universitario de la Plana",
+        "964 399 792",
+        "hlp_preventiva@gva.es"
+      ],
+      [
+        "Comunitat Valenciana",
+        "Valencia",
+        "Valencia",
+        "Sanidad Exterior (Plaza Temple 1)",
+        "963 07 97 00 / 17 (switchboard) / 963 07 97 18",
+        "comunicaciones_sanidad.valencia@correo.gob.es"
+      ],
+      [
+        "Comunitat Valenciana",
+        "Valencia",
+        "Sagunto",
+        "Hospital General de Sagunto",
+        "962 339 400",
+        "cvi_hsa@gva.es"
+      ],
+      [
+        "Comunitat Valenciana",
+        "Valencia",
+        "Valencia",
+        "Departamento Clinico - Malvarrosa",
+        "961 925 447",
+        ""
+      ],
+      [
+        "Comunitat Valenciana",
+        "Valencia",
+        "Valencia",
+        "Hospital Arnau de Vilanova",
+        "961 976 130",
+        ""
+      ],
+      [
+        "Comunitat Valenciana",
+        "Valencia",
+        "Lliria",
+        "Hospital de Lliria",
+        "961 976 130",
+        ""
+      ],
+      [
+        "Comunitat Valenciana",
+        "Valencia",
+        "Valencia",
+        "Hospital La Fe (CE Ricardo Trenor)",
+        "961 244 772",
+        ""
+      ],
+      [
+        "Comunitat Valenciana",
+        "Valencia",
+        "Requena",
+        "Hospital General de Requena",
+        "649 623 144",
+        ""
+      ],
+      [
+        "Comunitat Valenciana",
+        "Valencia",
+        "Valencia",
+        "Hospital General Universitario de Valencia",
+        "963 131 933",
+        ""
+      ],
+      [
+        "Comunitat Valenciana",
+        "Valencia",
+        "Valencia",
+        "Hospital Universitario Doctor Peset",
+        "963 189 172",
+        ""
+      ],
+      [
+        "Comunitat Valenciana",
+        "Valencia",
+        "Alzira",
+        "Hospital Universitari de La Ribera",
+        "962 542 842",
+        ""
+      ],
+      [
+        "Comunitat Valenciana",
+        "Valencia",
+        "Gandia",
+        "Hospital San Francisco de Borja",
+        "962 849 700",
+        ""
+      ],
+      [
+        "Comunitat Valenciana",
+        "Valencia",
+        "Xativa",
+        "Hospital Lluis Alcanyis",
+        "962 289 388",
+        "dsxo-preventiva@gva.es"
+      ],
+      [
+        "Comunitat Valenciana",
+        "Valencia",
+        "Mislata",
+        "Hospital de Manises (CE Mislata)",
+        "961 968 800 ext. 7",
+        ""
+      ],
+      [
+        "Extremadura",
+        "Badajoz",
+        "Badajoz",
+        "Sanidad Exterior",
+        "924 979 410 (also 924 979 566 / 924 979 445)",
+        "cvi.badajoz@correo.gob.es"
+      ],
+      [
+        "Extremadura",
+        "Badajoz",
+        "Badajoz",
+        "Area de Salud de Badajoz (Hospital Perpetuo Socorro)",
+        "924 215 233 / 924 515 227 / 924 215 261 / 924 216 454",
+        ""
+      ],
+      [
+        "Extremadura",
+        "Badajoz",
+        "Merida",
+        "Area de Salud de Merida",
+        "924 382 435",
+        ""
+      ],
+      [
+        "Extremadura",
+        "Badajoz",
+        "Don Benito",
+        "Area de Salud Don Benito-Villanueva",
+        "924 386 800 ext. 86971 / 86994 / 88673",
+        ""
+      ],
+      [
+        "Extremadura",
+        "Badajoz",
+        "Zafra",
+        "Area de Salud Zafra-Llerena",
+        "699 409 141",
+        ""
+      ],
+      [
+        "Extremadura",
+        "Caceres",
+        "Caceres",
+        "Area de Salud de Caceres",
+        "927 00 42 03",
+        ""
+      ],
+      [
+        "Extremadura",
+        "Caceres",
+        "Coria",
+        "Hospital Ciudad de Coria",
+        "927 149 227 ext. 77196 / 77197",
+        ""
+      ],
+      [
+        "Extremadura",
+        "Caceres",
+        "Navalmoral de la Mata",
+        "Hospital Campo Aranuelo",
+        "927 538 252 ext. 58953 / 57428 / 57429",
+        ""
+      ],
+      [
+        "Extremadura",
+        "Caceres",
+        "Plasencia",
+        "Area de Salud de Plasencia",
+        "927 428 368",
+        ""
+      ],
+      [
+        "Galicia",
+        "A Coruna",
+        "A Coruna",
+        "Sanidad Exterior",
+        "981 989 570 / 71",
+        "comunicaciones_sanidad.acoruna@correo.gob.es"
+      ],
+      [
+        "Galicia",
+        "A Coruna",
+        "A Coruna",
+        "CHU A Coruna (Medicina Preventiva)",
+        "981 17 80 38",
+        ""
+      ],
+      [
+        "Galicia",
+        "A Coruna",
+        "Santiago de Compostela",
+        "CHU Santiago (Medicina Preventiva)",
+        "981 95 00 37 / 90",
+        ""
+      ],
+      [
+        "Galicia",
+        "A Coruna",
+        "Ferrol",
+        "Hospital Arquitecto Marcide",
+        "981 33 40 35",
+        ""
+      ],
+      [
+        "Galicia",
+        "A Coruna",
+        "Cee",
+        "Hospital Virxen da Xunqueira",
+        "981 70 60 10",
+        ""
+      ],
+      [
+        "Galicia",
+        "Lugo",
+        "Lugo",
+        "Hospital Universitario Lucus Augusti",
+        "982 29 52 18 / 982 29 66 08",
+        ""
+      ],
+      [
+        "Galicia",
+        "Lugo",
+        "Burela",
+        "Hospital da Marina",
+        "982 58 99 00",
+        ""
+      ],
+      [
+        "Galicia",
+        "Lugo",
+        "Monforte de Lemos",
+        "Hospital Comarcal de Monforte",
+        "982 417 924 / 982 417 988",
+        ""
+      ],
+      [
+        "Galicia",
+        "Ourense",
+        "Ourense",
+        "Complejo Hospitalario de Ourense",
+        "988 38 55 29",
+        ""
+      ],
+      [
+        "Galicia",
+        "Pontevedra",
+        "Pontevedra",
+        "Complejo Hospitalario de Pontevedra",
+        "986 80 00 08",
+        ""
+      ],
+      [
+        "Galicia",
+        "Pontevedra",
+        "Vilagarcia de Arousa",
+        "Hospital do Salnes",
+        "986 56 80 64",
+        ""
+      ],
+      [
+        "Galicia",
+        "Pontevedra",
+        "Vigo",
+        "Sanidad Exterior",
+        "986 98 91 51 / 52",
+        "medico.pontevedra@correo.gob.es"
+      ],
+      [
+        "Galicia",
+        "Pontevedra",
+        "Vigo",
+        "Hospital Alvaro Cunqueiro",
+        "986 81 11 11 / 986 82 55 00",
+        ""
+      ],
+      [
+        "Galicia",
+        "Pontevedra",
+        "Vigo",
+        "Hospital Meixoeiro",
+        "986 81 17 62",
+        ""
+      ],
+      [
+        "Illes Balears",
+        "Mallorca",
+        "Palma",
+        "Sanidad Exterior",
+        "971 989 265 (doctor 971 989 251/252/253; nurse 971 989 255)",
+        "inspeccionsanidad.illesbalears@correo.gob.es"
+      ],
+      [
+        "Illes Balears",
+        "Menorca",
+        "Mahon",
+        "Centro Insular de Sanidad de Menorca",
+        "971 36 04 26 / 971 36 87 03",
+        ""
+      ],
+      [
+        "Illes Balears",
+        "Ibiza",
+        "Ibiza",
+        "Conselleria de Salut",
+        "971 177 067",
+        ""
+      ],
+      [
+        "La Rioja",
+        "La Rioja",
+        "Logrono",
+        "Sanidad Exterior",
+        "941 75 92 28 / 82",
+        "cvi.larioja@correo.gob.es"
+      ],
+      [
+        "Pais Vasco",
+        "Bizkaia",
+        "Bilbao",
+        "Sanidad Exterior",
+        "94 450 90 20 (switchboard)",
+        "cvi.bizkaia@correo.gob.es"
+      ],
+      [
+        "Pais Vasco",
+        "Gipuzkoa",
+        "San Sebastian",
+        "Sanidad Exterior",
+        "943 989 346 / 49 (switchboard 943 989 000)",
+        "citapreviacvi.gipuzkoa@correo.gob.es"
+      ],
+      [
+        "Pais Vasco",
+        "Alava",
+        "Vitoria-Gasteiz",
+        "Sanidad Exterior",
+        "945 759 406",
+        "cvi.alava@correo.gob.es"
+      ],
+      [
+        "Asturias",
+        "Asturias",
+        "Gijon",
+        "Sanidad Exterior",
+        "984 76 94 10",
+        "sanidad_gijon.asturias@correo.gob.es"
+      ],
+      [
+        "Murcia",
+        "Murcia",
+        "Murcia",
+        "Sanidad Exterior",
+        "968 98 94 21 / 968 98 94 22",
+        "admon_sanidad.murcia@correo.gob.es"
+      ],
+      [
+        "Murcia",
+        "Murcia",
+        "Cartagena",
+        "Sanidad Exterior (CVI Cartagena)",
+        "968 98 10 00 / 02",
+        "admon_sanidad.cartagena@correo.gob.es"
+      ],
+      [
+        "Ceuta",
+        "Ceuta",
+        "Ceuta",
+        "Sanidad Exterior",
+        "956 98 44 37 / 38 / 39",
+        "comunicaciones_sanidad.ceuta@correo.gob.es"
+      ],
+      [
+        "Melilla",
+        "Melilla",
+        "Melilla",
+        "Sanidad Exterior",
+        "952 99 11 68 / 69",
+        "vacui.sanidad.melilla@correo.gob.es"
+      ]
+    ],
+    "priority_province": "Valencia",
+    "valencia_note": "Sanidad Exterior Valencia: Plaza Temple 1 (entrance C/ Los Maestres 2), 46003 Valencia. The Government Delegation page lists 963 079 700 and 963 079 722 and advises an appointment at least 1 month before travel; the Ministry list gives 963 07 97 00/17 and 963 07 97 18. The last number differs between the two official pages.",
+    "sources": [
+      {
+        "title": "Ministerio de Sanidad - Centros de Vacunacion Internacional",
+        "url": "https://www.sanidad.gob.es/areas/sanidadExterior/laSaludTambienViaja/centrosVacunacionInternacional/centrosvacu.htm"
+      },
+      {
+        "title": "Delegacion del Gobierno - Sanidad Exterior Valencia",
+        "url": "https://mptmd.gob.es/en/portal/delegaciones_gobierno/localizacion/servicio_598"
+      },
+      {
+        "title": "BOE-A-2024-21114 (Valencia CVI agreement)",
+        "url": "https://www.boe.es/boe/dias/2024/10/15/pdfs/BOE-A-2024-21114.pdf"
+      }
+    ]
+  }
+}

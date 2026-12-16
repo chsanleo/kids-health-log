@@ -1,0 +1,115 @@
+{
+  "_help": "Spain childhood vaccine calendar used in Vaccines > Spain calendar. ages_months: age in months of each dose (e.g. [2, 4, 11]). Changing a vaccine name means old records no longer match it. Keys starting with _ are comments.",
+  "spain_schedule": {
+    "title": "Spain childhood immunisation calendar 2026 (CISNS common calendar)",
+    "approved": "Approved by the Consejo Interterritorial del SNS on 12 December 2025 for 2026.",
+    "age_note": "The CISNS sets the common calendar and each autonomous community applies it with its own exact ages and products. The exact ages below are those of the Castilla-La Mancha 2026 technical document, which follows the CISNS agreement. Check your own community's calendar; differences of a few months are normal.",
+    "funding": "All vaccines in your community's official calendar are free at your health centre (SNS).",
+    "sources": [
+      {
+        "title": "Ministerio de Sanidad - Calendario de vacunacion a lo largo de toda la vida 2026",
+        "url": "https://www.sanidad.gob.es/areas/promocionPrevencion/vacunaciones/calendario/home.htm"
+      },
+      {
+        "title": "CISNS calendar 2026 (PDF)",
+        "url": "https://www.saludcastillayleon.es/profesionales/en/vacunaciones/calendario-comun-vacunacion-inmunizacion-largo-toda-vida-re.files/3203327-CalendarioVacunacion_Todalavida%20CISNS%202026.pdf"
+      },
+      {
+        "title": "Castilla-La Mancha 2026 technical document (exact ages)",
+        "url": "https://sanidad.castillalamancha.es/sites/sescam.castillalamancha.es/files/documentos/pdf/20260107/20251230_documento_tecnico_calendario_sistematico_2026.pdf"
+      }
+    ],
+    "items": [
+      {
+        "vaccine": "Hexavalent (DTPa-IPV-Hib-HB)",
+        "ages_months": [
+          2,
+          4,
+          11
+        ],
+        "note": "Diphtheria, tetanus, pertussis, polio, Hib, hepatitis B. Give on time at 2, 4 and 11 months."
+      },
+      {
+        "vaccine": "Pneumococcal conjugate (PCV20)",
+        "ages_months": [
+          2,
+          4,
+          6,
+          11
+        ],
+        "note": "3+1 schedule in Castilla-La Mancha; other communities may use fewer doses."
+      },
+      {
+        "vaccine": "Rotavirus (oral)",
+        "ages_months": [
+          2,
+          4,
+          6
+        ],
+        "note": "From 6 weeks of age; number of doses depends on the product."
+      },
+      {
+        "vaccine": "Meningococcal B (4CMenB)",
+        "ages_months": [
+          2,
+          4,
+          12
+        ],
+        "note": ""
+      },
+      {
+        "vaccine": "Meningococcal ACWY",
+        "ages_months": [
+          4,
+          12,
+          144
+        ],
+        "note": "From 2026 replaces MenC at 4 and 12 months in Castilla-La Mancha; dose at 12 years if none after age 10."
+      },
+      {
+        "vaccine": "MMR (measles, mumps, rubella)",
+        "ages_months": [
+          12,
+          48
+        ],
+        "note": ""
+      },
+      {
+        "vaccine": "Varicella",
+        "ages_months": [
+          15,
+          48
+        ],
+        "note": "Catch-up at 12 years if not immune."
+      },
+      {
+        "vaccine": "DTPa-IPV booster",
+        "ages_months": [
+          72
+        ],
+        "note": "At 6 years for children who had 2, 4 and 11 months."
+      },
+      {
+        "vaccine": "Td (tetanus-diphtheria)",
+        "ages_months": [
+          168
+        ],
+        "note": "Around 14 years."
+      },
+      {
+        "vaccine": "HPV",
+        "ages_months": [
+          144
+        ],
+        "note": "Single dose at 12 years, boys and girls."
+      }
+    ],
+    "seasonal": [
+      "Influenza: one dose every season from 6 to 59 months.",
+      "RSV monoclonal antibody: infants born in the season (October to March) and under 6 months, per regional campaign."
+    ],
+    "not_in_common_calendar": [
+      "Hepatitis A: the Spanish Paediatric Association (AEP) recommends from 2026 a single dose at 12-15 months. Only Cataluna, Ceuta and Melilla include it in their official calendar; elsewhere it is not free. Price and any regional funding: NOT VERIFIED, ask your paediatrician or pharmacy."
+    ]
+  }
+}

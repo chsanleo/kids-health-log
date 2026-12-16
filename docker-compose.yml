@@ -1,0 +1,20 @@
+services:
+  kids-health-log:
+    build: .
+    image: kids-health-log:2.0
+    container_name: kids-health-log
+    restart: unless-stopped
+    # Only reachable from this computer. To open it from phones on your home
+    # network, change to "8080:8080" AND set APP_PASSWORD below (RUNBOOK.md, section 4).
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      - APP_USER=family
+      - APP_PASSWORD=
+      # Owner of the files in ./data (Linux). Put the output of `id -u` and `id -g`
+      # if your user is not 1000. Docker Desktop on Mac/Windows can keep 1000.
+      - APP_UID=1000
+      - APP_GID=1000
+    volumes:
+      - ./data:/data        # records and photos
+      - ./config:/config    # editable settings: phones, calendars, travel, home kit, alerts
