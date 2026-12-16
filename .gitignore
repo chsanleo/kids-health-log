@@ -1,0 +1,15 @@
+# Personal data: never commit
+data/
+config/
+backups/
+kids-backups/
+*.json.part
+kids-health-log-*.json
+
+# Python / OS / editors
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

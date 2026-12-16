@@ -1,5 +1,5 @@
 {
-  "_help": "Recommended home kit shown in Home > Medicines. 'key' links an item to medicines (field 'Home kit item'): do not change the key of an item already used. Keys starting with _ are comments.",
+  "_help": "Recommended kit shown in Home > Kits. 'key' links an item to kit items (field 'Home kit item'): do not change the key of an item already used. Keys starting with _ are comments. 'type' is 'medicine' or 'supply' (thermometer, plasters, gauze...).",
   "home_kit": {
     "title": "Recommended home kit for children",
     "note": "Based on the Spanish Paediatric Association (AEP, En Familia, revised 8 Jul 2025). Keep only what is needed, out of children's sight and reach, in a cool dry place; check expiry dates every so often and return finished antibiotics and expired medicines to the pharmacy collection point. Doses and minimum ages: product leaflet and your paediatrician.",
@@ -8,49 +8,57 @@
         "key": "thermometer",
         "name": "Thermometer",
         "purpose": "Measure fever.",
-        "source": "AEP"
+        "source": "AEP",
+        "type": "supply"
       },
       {
         "key": "antipyretic",
         "name": "Analgesic-antipyretic (paracetamol and/or ibuprofen, children's liquid form)",
         "purpose": "Fever and pain. These are the two the AEP names as the most used.",
-        "source": "AEP"
+        "source": "AEP",
+        "type": "medicine"
       },
       {
         "key": "saline",
         "name": "Saline solution (bottle or single-dose vials)",
         "purpose": "Clean the nose and the eyes.",
-        "source": "AEP"
+        "source": "AEP",
+        "type": "supply"
       },
       {
         "key": "antiseptic",
         "name": "Wound antiseptic (e.g. chlorhexidine or povidone-iodine)",
         "purpose": "Clean small wounds.",
-        "source": "AEP"
+        "source": "AEP",
+        "type": "medicine"
       },
       {
         "key": "plasters",
         "name": "Plasters (tiritas)",
         "purpose": "Small wounds.",
-        "source": "AEP"
+        "source": "AEP",
+        "type": "supply"
       },
       {
         "key": "gauze_tape",
         "name": "Sterile gauze and surgical tape",
         "purpose": "Larger wounds.",
-        "source": "AEP"
+        "source": "AEP",
+        "type": "supply"
       },
       {
         "key": "ors",
         "name": "Oral rehydration solution (WHO formula, sachets or ready-to-drink)",
         "purpose": "Prevent dehydration with diarrhoea or significant vomiting.",
-        "source": "Comunidad de Madrid"
+        "source": "Comunidad de Madrid",
+        "type": "medicine"
       },
       {
         "key": "chronic",
         "name": "Each child's prescribed medicines (e.g. inhaler, antihistamine, steroid cream)",
         "purpose": "Only for a diagnosed condition, as the paediatrician indicated.",
-        "source": "AEP"
+        "source": "AEP",
+        "type": "medicine"
       }
     ],
     "sources": [

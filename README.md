@@ -94,7 +94,7 @@ section remembers the last screen you used.
 | **Vaccines** | Vaccines given | Every vaccine given or scheduled, with lot, place and photo. |
 | | Spain calendar | The 2026 calendar and the status of each child's doses. |
 | | Travel | Vaccines by world region or country, minimum ages per child, China in detail, vaccination centres (Valencia first). |
-| **Home** | Medicines | What you have at home, with expiry warnings, next to a recommended home kit. |
+| **Home** | Kits | Several kits (home, car, grandparents...), each with its medicines and its supplies (thermometer, plasters, gauze...) in separate lists, expiry warnings, and the recommended kit checked per kit. |
 | | Documents | Passports, ID, visas, health cards... with expiry warnings and photo. |
 | | Reminders | Your own notifications and the automatic alerts. |
 | **Report** | Report (PDF) | Per child and period; you choose the sections. |
@@ -141,10 +141,19 @@ consider, whether each child is old enough (or from which date), country flags (
 meningitis belt, wild polio, Japanese or tick-borne encephalitis) and the vaccination centres.
 Ask for an appointment 4 to 8 weeks before travelling.
 
-### Medicines at home
-**Home → Medicines → + Medicine**: name, active ingredient, strength, quantity, expiry, opened on
-and "use within N days" (leaflet). Link it to a **Home kit item** to tick it in the kit panel.
-**only to review** shows what is expired or about to.
+### Kits: medicines and supplies
+**Home → Kits.** You can have several kits: **+ New kit** (e.g. *Car*, *Grandparents*); the
+first one, *Home*, is created automatically. Pick a kit with its chip, or **All kits**.
+Each kit has two lists:
+
+- **Medicines → + Medicine**: name, active ingredient, strength, quantity, expiry, opened on and
+  "use within N days" (leaflet), and the child it is for.
+- **Supplies and devices → + Supply**: thermometer, plasters, gauze, saline vials... (name,
+  quantity, expiry if it has one).
+
+The recommended kit on the right is checked against the selected kit, split into medicines and
+supplies; **+ Add** fills the form for that kit. **only to review** shows what is expired or
+about to. A kit can only be deleted when it is empty, and there is always at least one.
 
 ### Documents
 **Home → Documents → + Document**: type, holder, number, dates and a photo.
@@ -159,6 +168,13 @@ The bar also shows **automatic alerts**: medicines expired or close to expiry, d
 to expiry, scheduled vaccines due or overdue, treatment doses due, and configuration errors.
 **Open** goes to the record, **Hide N days** silences it. The bar refreshes every minute while
 the page is open. These alerts appear inside the app; it does not send phone notifications.
+
+### Dates and times
+- Records cannot be dated before the child's birth date (measurements on the birth day are
+  fine). The date picker stops at the birth date, and the server refuses earlier dates. Changing
+  a child's birth date to after existing records is refused too.
+- Times can be typed loosely: `21` → 21:00, `9` → 09:00, `2130` → 21:30, `9:5` → 09:05,
+  `21.30` → 21:30. The field shows the result when you leave it.
 
 ### Photos, screenshots, PDFs
 In any form: **📷 Photo or file** (camera on a phone), or copy a screenshot and press **Ctrl+V**
@@ -190,7 +206,7 @@ editor, save, and reload the page**: no restart or rebuild is needed.
 | `contacts.json` | Useful phone numbers (`useful_numbers`) and International Vaccination Centres (`cvi`: list, province shown first, notes) | Settings; Vaccines → Travel |
 | `vaccines_spain.json` | Spain childhood calendar (`spain_schedule`): vaccines, ages in months, notes, sources | Vaccines → Spain calendar |
 | `travel.json` | Regions, vaccines to consider, country lists and flags (`travel`), minimum ages (`min_ages`), China detail (`china_travel`) | Vaccines → Travel |
-| `home_kit.json` | Recommended home kit (`home_kit`) | Home → Medicines |
+| `home_kit.json` | Recommended kit (`home_kit`); each item has `type`: `medicine` or `supply` | Home → Kits |
 | `settings.json` | Alert days, colours, photo size, default travel region, suggested reminders (`settings`) | Everywhere |
 
 Rules:
@@ -263,6 +279,8 @@ Apply changes with `docker compose up -d`.
 
 - `data/kids.db`: SQLite database with every record.
 - `data/attachments/`: photos and PDFs.
+- `data/.gitignore`: written by the app so that Git never includes this folder, even if the
+  project's own `.gitignore` is missing.
 - `config/`: your settings (not part of the JSON backup: copy the folder too).
 
 Nothing is stored inside the container, so rebuilding or deleting it does not lose data. A
@@ -338,7 +356,7 @@ kids-health-log/
 
 | Method and path | Purpose |
 |---|---|
-| `GET /api/<table>` | List rows. Tables: `children`, `measurements`, `fever_readings`, `vaccines`, `notes` (events), `medicines`, `reminders`, `dismissals`, `treatments`, `treatment_doses`, `foods`, `documents`. Filters: `child_id`, `treatment_id`; `from`, `to` (YYYY-MM-DD) on dated tables. |
+| `GET /api/<table>` | List rows. Tables: `children`, `measurements`, `fever_readings`, `vaccines`, `notes` (events), `kits`, `medicines` (`category`: `medicine` or `supply`; `kit_id`), `reminders`, `dismissals`, `treatments`, `treatment_doses`, `foods`, `documents`. Filters: `child_id`, `treatment_id`; `from`, `to` (YYYY-MM-DD) on dated tables. |
 | `POST /api/<table>` · `PUT /api/<table>/<id>` · `DELETE /api/<table>/<id>` | Create, update some fields, delete (deleting a record deletes its attachments; deleting a child deletes its records). |
 | `GET/POST /api/attachments?resource=&row_id=` | List or upload (raw body, `Content-Type`, `X-Filename`; PNG, JPEG, WEBP, GIF or PDF, max 15 MB). |
 | `GET /api/attachments/<id>/file` · `DELETE /api/attachments/<id>` | Download or delete a file. |

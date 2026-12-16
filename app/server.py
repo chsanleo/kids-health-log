@@ -24,7 +24,7 @@ CONFIG_DIR = os.environ.get("CONFIG_DIR", os.path.join(os.path.dirname(__file__)
 APP_USER = os.environ.get("APP_USER", "family")
 APP_PASSWORD = os.environ.get("APP_PASSWORD", "")
 PORT = int(os.environ.get("PORT", "8080"))
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024
 ATTACHMENT_TYPES = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp",
                     "image/gif": ".gif", "application/pdf": ".pdf"}
@@ -79,9 +79,15 @@ RESOURCES = {
         },
         "order": "date, time, id",
     },
+    # Named kits: home, car, grandparents... Every medicine or supply belongs to one.
+    "kits": {
+        "fields": {"name": ("text", True), "notes": ("text", False)},
+        "order": "id",
+    },
     "medicines": {
         "fields": {
-            "name": ("text", True), "active_ingredient": ("text", False),
+            "name": ("text", True), "category": ("enum:medicine|supply", False), "kit_id": ("int", False),
+            "active_ingredient": ("text", False),
             "form": (f"enum:{MEDICINE_FORMS}", False), "strength": ("text", False),
             "quantity": ("num", False), "unit": ("text", False),
             "expiry_date": ("date", False), "opened_date": ("date", False),
@@ -156,10 +162,12 @@ CREATE TABLE IF NOT EXISTS vaccines (
 CREATE TABLE IF NOT EXISTS notes (
     id INTEGER PRIMARY KEY, child_id INTEGER NOT NULL REFERENCES children(id) ON DELETE CASCADE,
     date TEXT NOT NULL, category TEXT NOT NULL, title TEXT NOT NULL, text TEXT);
+CREATE TABLE IF NOT EXISTS kits (id INTEGER PRIMARY KEY, name TEXT NOT NULL, notes TEXT);
 CREATE TABLE IF NOT EXISTS medicines (
     id INTEGER PRIMARY KEY, name TEXT NOT NULL, active_ingredient TEXT, form TEXT, strength TEXT,
     quantity REAL, unit TEXT, expiry_date TEXT, opened_date TEXT, use_within_days INTEGER,
-    location TEXT, child_id INTEGER REFERENCES children(id) ON DELETE SET NULL, kit_item TEXT, notes TEXT);
+    location TEXT, child_id INTEGER REFERENCES children(id) ON DELETE SET NULL, kit_item TEXT, notes TEXT,
+    category TEXT NOT NULL DEFAULT 'medicine', kit_id INTEGER REFERENCES kits(id));
 CREATE TABLE IF NOT EXISTS reminders (
     id INTEGER PRIMARY KEY, title TEXT NOT NULL, text TEXT,
     child_id INTEGER REFERENCES children(id) ON DELETE SET NULL,
@@ -191,6 +199,22 @@ CREATE INDEX IF NOT EXISTS idx_att_row ON attachments(resource, row_id);
 """
 
 TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+# Accepted ways of typing a time: "9", "09", "9h", "9:5", "9:05", "905", "0905", "21.30". Missing minutes = 00.
+TIME_LOOSE_RE = re.compile(r"^(\d{1,2})(?:\s*[:.h]\s*(\d{1,2})?)?$|^(\d{1,2})(\d{2})$")
+SUPPLY_KIT_ITEMS = ("thermometer", "plasters", "gauze_tape", "saline")
+
+
+def normalize_time(value):
+    """Return HH:MM from a loosely typed time, or raise ValueError."""
+    text = str(value).strip().lower()
+    m = TIME_LOOSE_RE.match(text)
+    if not m:
+        raise ValueError(value)
+    hours = int(m.group(1) if m.group(1) is not None else m.group(3))
+    minutes = int(m.group(2) or 0) if m.group(1) is not None else int(m.group(4))
+    if hours > 23 or minutes > 59:
+        raise ValueError(value)
+    return f"{hours:02d}:{minutes:02d}"
 
 
 class ValidationError(Exception):
@@ -227,8 +251,65 @@ def migrate(conn):
     for col in ("health_card", "paediatrician", "health_centre"):
         if col not in child_cols:
             conn.execute(f"ALTER TABLE children ADD COLUMN {col} TEXT")
+    med_cols = {r["name"] for r in conn.execute("PRAGMA table_info(medicines)")}
+    if "category" not in med_cols:
+        conn.execute("ALTER TABLE medicines ADD COLUMN category TEXT NOT NULL DEFAULT 'medicine'")
+        conn.execute(f"UPDATE medicines SET category = 'supply' WHERE form = 'device' OR kit_item IN "
+                     f"({','.join('?' for _ in SUPPLY_KIT_ITEMS)})", SUPPLY_KIT_ITEMS)
+    if "kit_id" not in med_cols:
+        conn.execute("ALTER TABLE medicines ADD COLUMN kit_id INTEGER REFERENCES kits(id)")
+    ensure_default_kit(conn)
     conn.execute("INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', ?)",
                  (str(SCHEMA_VERSION),))
+
+
+def ensure_default_kit(conn):
+    """There is always at least one kit; items without a kit go to the first one."""
+    row = conn.execute("SELECT id FROM kits ORDER BY id LIMIT 1").fetchone()
+    kit_id = row["id"] if row else conn.execute("INSERT INTO kits(name) VALUES ('Home')").lastrowid
+    conn.execute("UPDATE medicines SET kit_id = ? WHERE kit_id IS NULL OR kit_id NOT IN (SELECT id FROM kits)", (kit_id,))
+    return kit_id
+
+
+# ---- records cannot be dated before the child was born --------------------------------------
+CHILD_DATE_FIELDS = {
+    "measurements": ["date"], "fever_readings": ["date"], "vaccines": ["date"],
+    "notes": ["date", "end_date"], "foods": ["date"], "treatments": ["start_date"],
+}
+
+
+def check_birth_dates(conn, resource, row):
+    """Raise ValidationError when a child's record is dated before the child's birth date."""
+    if resource == "treatment_doses":
+        t = conn.execute("SELECT child_id FROM treatments WHERE id = ?", (row.get("treatment_id"),)).fetchone()
+        child_id, fields = (t["child_id"] if t else None), ["date"]
+    elif resource in CHILD_DATE_FIELDS:
+        child_id, fields = row.get("child_id"), CHILD_DATE_FIELDS[resource]
+    elif resource == "children" and row.get("id") is not None:
+        earliest = []
+        for res, cols in CHILD_DATE_FIELDS.items():
+            for col in cols:
+                r = conn.execute(f"SELECT MIN({col}) AS d FROM {res} WHERE child_id = ?", (row["id"],)).fetchone()
+                if r["d"]:
+                    earliest.append(r["d"])
+        r = conn.execute("SELECT MIN(d.date) AS d FROM treatment_doses d JOIN treatments t ON t.id = d.treatment_id "
+                         "WHERE t.child_id = ?", (row["id"],)).fetchone()
+        if r["d"]:
+            earliest.append(r["d"])
+        if earliest and min(earliest) < row["birth_date"]:
+            raise ValidationError(f"There are records dated {min(earliest)}, before the new birth date "
+                                  f"{row['birth_date']}. Correct those records first.")
+        return
+    else:
+        return
+    if child_id is None:
+        return
+    child = conn.execute("SELECT name, birth_date FROM children WHERE id = ?", (child_id,)).fetchone()
+    if not child:
+        return
+    for col in fields:
+        if row.get(col) and row[col] < child["birth_date"]:
+            raise ValidationError(f"The date {row[col]} is before {child['name']}'s birth date ({child['birth_date']}).")
 
 
 # ---- editable configuration (CONFIG_DIR/*.json) ------------------------------------------
@@ -281,8 +362,17 @@ def load_config():
     return {"config": merged, "errors": errors, "files": names}
 
 
+def protect_data_dir():
+    """Write a .gitignore inside DATA_DIR so Git never picks up personal data, even without the root .gitignore."""
+    path = os.path.join(DATA_DIR, ".gitignore")
+    if not os.path.exists(path):
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("# Personal health data: never commit anything in this folder.\n*\n")
+
+
 def init_db():
     os.makedirs(attachments_dir(), exist_ok=True)
+    protect_data_dir()
     with connect() as conn:
         conn.executescript(SCHEMA_SQL)
         migrate(conn)
@@ -311,9 +401,7 @@ def validate(resource, payload, partial=False):
             elif ftype == "date":
                 value = date.fromisoformat(str(value)).isoformat()
             elif ftype == "time":
-                value = str(value)[:5]
-                if not TIME_RE.match(value):
-                    raise ValueError
+                value = normalize_time(value)
             elif ftype == "num":
                 value = float(value)
                 if value < 0 or value > 100000:
@@ -460,6 +548,8 @@ def import_all(conn, data):
     for resource in RESOURCES:
         items = data.get(resource, [])   # older exports lack newer tables
         for item in items:
+            if resource == "medicines" and not item.get("category"):   # backups older than kits/supplies
+                item = {**item, "category": "supply" if item.get("form") == "device" or item.get("kit_item") in SUPPLY_KIT_ITEMS else "medicine"}
             insert_row(conn, resource, validate(resource, item), row_id=int(item["id"]))
         counts[resource] = len(items)
     restored = 0
@@ -469,6 +559,7 @@ def import_all(conn, data):
                             base64.b64decode(att["content_base64"]), att_id=int(att["id"]))
             restored += 1
     counts["attachments"] = restored
+    ensure_default_kit(conn)
     return counts
 
 
@@ -646,6 +737,13 @@ class Handler(BaseHTTPRequestHandler):
                     return (200, dict(row)) if row else (404, {"error": "Not found"})
                 if method == "POST" and row_id is None:
                     clean = validate(resource, self.read_json())
+                    if resource == "medicines":
+                        if not clean.get("category"):
+                            supply = clean.get("form") == "device" or clean.get("kit_item") in SUPPLY_KIT_ITEMS
+                            clean["category"] = "supply" if supply else "medicine"
+                        if not clean.get("kit_id"):
+                            clean["kit_id"] = ensure_default_kit(conn)
+                    check_birth_dates(conn, resource, clean)
                     new_id = insert_row(conn, resource, clean)
                     return 201, dict(conn.execute(f"SELECT * FROM {resource} WHERE id = ?", (new_id,)).fetchone())
                 if method == "PUT" and row_id is not None:
@@ -655,11 +753,21 @@ class Handler(BaseHTTPRequestHandler):
                     clean = validate(resource, self.read_json(), partial=True)
                     if not clean:
                         raise ValidationError("Nothing to update")
-                    validate(resource, {**dict(current), **clean})   # whole-row consistency checks
+                    merged = {**dict(current), **clean}
+                    validate(resource, merged)   # whole-row consistency checks
+                    check_birth_dates(conn, resource, merged)
+                    if resource == "medicines" and "category" in clean and clean["category"] is None:
+                        clean["category"] = "medicine"
                     sets = ",".join(f"{c} = ?" for c in clean)
                     conn.execute(f"UPDATE {resource} SET {sets} WHERE id = ?", list(clean.values()) + [row_id])
                     return 200, dict(conn.execute(f"SELECT * FROM {resource} WHERE id = ?", (row_id,)).fetchone())
                 if method == "DELETE" and row_id is not None:
+                    if resource == "kits":
+                        n = conn.execute("SELECT COUNT(*) AS n FROM medicines WHERE kit_id = ?", (row_id,)).fetchone()["n"]
+                        if n:
+                            raise ValidationError(f"This kit still has {n} item(s): move them to another kit or delete them first.")
+                        if conn.execute("SELECT COUNT(*) AS n FROM kits").fetchone()["n"] <= 1:
+                            raise ValidationError("At least one kit is needed.")
                     cur = conn.execute(f"DELETE FROM {resource} WHERE id = ?", (row_id,))
                     if cur.rowcount == 0:
                         return 404, {"error": "Not found"}

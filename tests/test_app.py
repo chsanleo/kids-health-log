@@ -263,7 +263,73 @@ tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='
 con.close()
 server.DATA_DIR = saved_dir
 check("migration adds time and end_date", "time" in cols and "end_date" in cols, cols)
-check("migration keeps old data and adds new tables", kept == "Old note" and {"medicines", "attachments", "reminders", "dismissals", "treatments", "foods", "documents"} <= tables, tables)
+# migration of a version-4 database that already has medicines
+v4_dir = tempfile.mkdtemp()
+con = sqlite3.connect(os.path.join(v4_dir, "kids.db"))
+con.executescript("""CREATE TABLE medicines (id INTEGER PRIMARY KEY, name TEXT NOT NULL, active_ingredient TEXT, form TEXT,
+  strength TEXT, quantity REAL, unit TEXT, expiry_date TEXT, opened_date TEXT, use_within_days INTEGER, location TEXT,
+  child_id INTEGER, kit_item TEXT, notes TEXT);
+INSERT INTO medicines(id, name, form, kit_item) VALUES (1, 'Thermometer', 'device', 'thermometer'),
+  (2, 'Plasters', NULL, 'plasters'), (3, 'Apiretal', 'drops', 'antipyretic');""")
+con.commit()
+con.close()
+server.DATA_DIR = v4_dir
+server.init_db()
+con = sqlite3.connect(os.path.join(v4_dir, "kids.db"))
+cats = dict(con.execute("SELECT name, category FROM medicines").fetchall())
+kit_ids = {r[0] for r in con.execute("SELECT kit_id FROM medicines")}
+kit_names = [r[0] for r in con.execute("SELECT name FROM kits")]
+con.close()
+server.DATA_DIR = saved_dir
+check("v4 migration splits supplies from medicines", cats == {"Thermometer": "supply", "Plasters": "supply", "Apiretal": "medicine"}, cats)
+check("v4 migration puts items in a 'Home' kit", kit_names == ["Home"] and len(kit_ids) == 1 and None not in kit_ids, (kit_names, kit_ids))
+check("migration keeps old data and adds new tables", kept == "Old note" and {"medicines", "attachments", "reminders", "dismissals", "treatments", "foods", "documents", "kits"} <= tables, tables)
+
+check("data folder protected by its own .gitignore", open(os.path.join(TMP, ".gitignore")).read().strip().endswith("*"))
+
+# kits, supplies, birth-date limits, loose times
+s, kits = call("GET", "/api/kits")
+check("a default kit exists", s == 200 and len(kits) >= 1, kits)
+s, car = call("POST", "/api/kits", {"name": "Car", "notes": "Boot"})
+check("create second kit", s == 201, car)
+s, sup = call("POST", "/api/medicines", {"name": "Plasters", "category": "supply", "kit_id": car["id"], "kit_item": "plasters"})
+check("create supply in car kit", s == 201 and sup["category"] == "supply" and sup["kit_id"] == car["id"], sup)
+s, med = call("POST", "/api/medicines", {"name": "Paracetamol 100 mg/ml"})
+s, sal = call("POST", "/api/medicines", {"name": "Saline vials", "kit_item": "saline"})
+check("item without type but linked to a supply kit item is a supply", s == 201 and sal["category"] == "supply", sal)
+call("DELETE", f"/api/medicines/{sal['id']}")
+check("medicine defaults: category medicine, first kit", s == 201 and med["category"] == "medicine" and med["kit_id"] == kits[0]["id"], med)
+s, e = call("DELETE", f"/api/kits/{car['id']}")
+check("cannot delete a kit that has items", s == 400, e)
+call("DELETE", f"/api/medicines/{sup['id']}")
+s, _ = call("DELETE", f"/api/kits/{car['id']}")
+check("delete empty kit", s == 200)
+s, e = call("DELETE", f"/api/kits/{kits[0]['id']}")
+check("cannot delete the last kit", s == 400, e)
+s, kid = call("POST", "/api/children", {"name": "Baby", "sex": "female", "birth_date": "2026-06-10"})
+s, e = call("POST", "/api/fever_readings", {"child_id": kid["id"], "date": "2026-06-09", "time": "10:00", "temperature_c": 38})
+check("reject fever before birth", s == 400 and "birth" in e["error"], e)
+s, e = call("POST", "/api/notes", {"child_id": kid["id"], "date": "2026-05-01", "category": "other", "title": "x"})
+check("reject event before birth", s == 400, e)
+s, ok = call("POST", "/api/measurements", {"child_id": kid["id"], "date": "2026-06-10", "weight_kg": 3.2})
+check("measurement on the birth day is allowed", s == 201, ok)
+s, e = call("PUT", f"/api/measurements/{ok['id']}", {"date": "2026-06-01"})
+check("reject moving a record before birth", s == 400, e)
+s, e = call("PUT", f"/api/children/{kid['id']}", {"birth_date": "2026-07-01"})
+check("reject birth date after existing records", s == 400 and "2026-06-10" in e["error"], e)
+s, tr = call("POST", "/api/treatments", {"child_id": kid["id"], "medicine": "X", "interval_hours": 8, "start_date": "2026-06-11", "start_time": "8"})
+check("treatment start time '8' stored as 08:00", s == 201 and tr["start_time"] == "08:00", tr)
+s, e = call("POST", "/api/treatment_doses", {"treatment_id": tr["id"], "date": "2026-06-01", "time": "9"})
+check("reject treatment dose before birth", s == 400, e)
+s, fr = call("POST", "/api/fever_readings", {"child_id": kid["id"], "date": "2026-06-12", "time": "21", "temperature_c": 38.1})
+check("fever time '21' stored as 21:00", s == 201 and fr["time"] == "21:00", fr)
+s, e = call("POST", "/api/fever_readings", {"child_id": kid["id"], "date": "2026-06-12", "time": "25", "temperature_c": 38.1})
+check("reject hour 25", s == 400, e)
+old = {"app": "kids-health-log", "children": [], "medicines": [{"id": 1, "name": "Thermometer", "form": "device"}, {"id": 2, "name": "Ibuprofen"}]}
+s, imp_old = call("POST", "/api/import", old)
+s, meds_old = call("GET", "/api/medicines")
+check("old backup: supplies detected, kit assigned", s == 200 and {m["name"]: m["category"] for m in meds_old} == {"Thermometer": "supply", "Ibuprofen": "medicine"} and all(m["kit_id"] for m in meds_old), meds_old)
+s, _ = call("POST", "/api/import", dump4)
 
 # editable configuration
 s, cfg = call("GET", "/api/config")

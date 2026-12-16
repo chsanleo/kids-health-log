@@ -18,7 +18,8 @@ All commands are run from the `kids-health-log` folder (the one with `docker-com
 8. [Move to another computer](#8-move-to-another-computer)
 9. [Routine checks](#9-routine-checks)
 10. [Troubleshooting](#10-troubleshooting)
-11. [Uninstall](#11-uninstall)
+11. [Keeping the code in Git](#11-keeping-the-code-in-git)
+12. [Uninstall](#12-uninstall)
 
 ## 1. At a glance
 
@@ -226,7 +227,7 @@ of step 1.
 | When a treatment is prescribed | **Treatments → + Treatment**; mark each dose with **✓ Given now** from the top bar. |
 | When a new document arrives | **Documents**: number, expiry, photo. |
 | After every vaccine | Record it in **Vaccines** with a photo of the health book page. |
-| Monthly | **Medicines → only to review**: throw away expired items at the pharmacy collection point, replace what is missing in the kit. |
+| Monthly | **Home → Kits → only to review**: throw away expired items at the pharmacy collection point, replace what is missing in the kit. |
 | 4 to 8 weeks before a trip | **Vaccines → Travel**: check the destination, ages and advice; call the vaccination centre. |
 | Every few months | Test a restore (section 5.5). |
 | Once a year (January) | Review the files in `config/` against their sources (below). |
@@ -277,7 +278,24 @@ of every file. Check a file without the app:
 | Growth chart has no curves | Child's sex or birth date missing or wrong | Edit the child in **Children & backup**. |
 | A measurement is "outside the WHO age range" | Weight after 10 y, head after 5 y | Expected: there is no WHO reference beyond those ages. |
 
-## 11. Uninstall
+## 11. Keeping the code in Git
+
+The project's `.gitignore` leaves out `data/`, `config/` and backup files, and the app also writes
+`data/.gitignore` so the data folder is ignored even without the project's file. Before the
+first commit, check with `git status` that nothing from `data/` or `config/` appears.
+
+If data was committed before these files existed, stop tracking it (the files stay on disk):
+
+```bash
+git rm -r --cached data config
+git commit -m "Stop tracking personal data"
+```
+
+If that commit was already pushed, the data is still in the repository's history. Removing it
+needs a history rewrite (for example with `git filter-repo`) or deleting and recreating the
+repository; meanwhile keep the repository private.
+
+## 12. Uninstall
 
 ```bash
 docker compose down

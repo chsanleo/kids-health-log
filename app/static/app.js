@@ -3,11 +3,11 @@
 // ---------------------------------------------------------------------------
 // State and helpers
 // ---------------------------------------------------------------------------
-const RESOURCES = ["children", "measurements", "fever_readings", "vaccines", "notes", "medicines", "reminders", "dismissals",
+const RESOURCES = ["children", "measurements", "fever_readings", "vaccines", "notes", "kits", "medicines", "reminders", "dismissals",
   "treatments", "treatment_doses", "foods", "documents"];
 const PALETTE = ["#2f6f5e", "#c0573a", "#3a64b0", "#8a5bb0", "#b08a1f", "#2c8a9a"];
 const state = {
-  data: { children: [], measurements: [], fever_readings: [], vaccines: [], notes: [], medicines: [], reminders: [], dismissals: [], treatments: [], treatment_doses: [], foods: [], documents: [], attachments: [] },
+  data: { children: [], measurements: [], fever_readings: [], vaccines: [], notes: [], kits: [], medicines: [], reminders: [], dismissals: [], treatments: [], treatment_doses: [], foods: [], documents: [], attachments: [] },
   who: null,
   view: "calendar",
   childId: null,          // null = all children
@@ -31,6 +31,16 @@ function isoDate(d) {
 function nowTime() {
   const d = new Date();
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+// "9" -> "09:00", "9:5" -> "09:05", "905" -> "09:05", "21.30" -> "21:30"; null if not a time.
+function normalizeTime(text) {
+  const t = String(text || "").trim().toLowerCase();
+  let m = t.match(/^(\d{1,2})(?:\s*[:.h]\s*(\d{1,2})?)?$/), h, min;
+  if (m) { h = Number(m[1]); min = Number(m[2] || 0); }
+  else if ((m = t.match(/^(\d{1,2})(\d{2})$/))) { h = Number(m[1]); min = Number(m[2]); }
+  else return null;
+  if (h > 23 || min > 59) return null;
+  return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
 }
 function firstOfMonth(d) { return new Date(d.getFullYear(), d.getMonth(), 1); }
 function parseDate(s) { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
@@ -151,7 +161,7 @@ const NAV = [
   ["Growth", [["growth", "Growth"], ["compare", "Compare"], ["timeline", "Timeline"]]],
   ["Health", [["fever", "Fever"], ["treatments", "Treatments"], ["events", "Events"], ["foods", "Foods"]]],
   ["Vaccines", [["vaccines", "Vaccines given"], ["guide", "Spain calendar"], ["travel", "Travel"]]],
-  ["Home", [["medicines", "Medicines"], ["documents", "Documents"], ["reminders", "Reminders"]]],
+  ["Home", [["medicines", "Kits"], ["documents", "Documents"], ["reminders", "Reminders"]]],
   ["Report", [["report", "Report (PDF)"]]],
   ["Settings", [["settings", "Children & backup"]]],
 ];
@@ -921,56 +931,84 @@ function medicineStatus(m) {
   return { level: 0, text: "ok", discard };
 }
 
+// Recommended kit items are medicines or supplies. Older config files have no "type": use the key.
+const SUPPLY_KIT_KEYS = ["thermometer", "plasters", "gauze_tape", "saline"];
+function kitItemType(k) { return k.type || (SUPPLY_KIT_KEYS.includes(k.key) ? "supply" : "medicine"); }
+function kitName(id) { const k = state.data.kits.find((x) => x.id === id); return k ? k.name : "-"; }
+
 function renderMedicines(view) {
-  const meds = state.data.medicines;
+  const kits = state.data.kits;
+  const kitSel = kits.some((k) => k.id === state.medKit) ? state.medKit : null;   // null = all kits
+  const inKit = state.data.medicines.filter((m) => kitSel == null || m.kit_id === kitSel);
   const onlyIssues = !!state.medIssues;
-  const statuses = new Map(meds.map((m) => [m.id, medicineStatus(m)]));
-  const bad = meds.filter((m) => statuses.get(m.id).level === 2).length;
-  const soon = meds.filter((m) => statuses.get(m.id).level === 1).length;
-  const shown = onlyIssues ? meds.filter((m) => statuses.get(m.id).level > 0) : meds;
+  const statuses = new Map(inKit.map((m) => [m.id, medicineStatus(m)]));
+  const bad = inKit.filter((m) => statuses.get(m.id).level === 2).length;
+  const soon = inKit.filter((m) => statuses.get(m.id).level === 1).length;
+  const visible = onlyIssues ? inKit.filter((m) => statuses.get(m.id).level > 0) : inKit;
   const formLabel = (f) => (MEDICINE_FORMS.find((x) => x[0] === f) || ["", ""])[1];
-  const kit = state.ref ? state.ref.home_kit : null;
   const today = isoDate(new Date());
-  const kitHtml = kit ? `<div class="card"><h2>${esc(kit.title)}</h2>
-      <p class="muted" style="font-size:13px">${esc(kit.note)}</p>
-      ${kit.items.map((k) => {
-        const have = meds.filter((m) => m.kit_item === k.key && statuses.get(m.id).level < 2 && m.quantity !== 0);
-        return `<div class="kit-item ${have.length ? "have" : "missing"}">
-          <div class="row"><b>${have.length ? "✓" : "○"} ${esc(k.name)}</b><span class="spacer"></span>
-          ${have.length ? "" : `<button class="btn" data-kit="${esc(k.key)}">+ Add</button>`}</div>
-          <div class="muted" style="font-size:13px">${esc(k.purpose)} <span class="badge">${esc(k.source)}</span></div>
-          ${have.length ? `<div style="font-size:13px">You have: ${have.map((m) => esc(m.name) + (m.expiry_date ? ` (exp. ${esc(fmtDate(m.expiry_date))})` : "")).join(", ")}</div>` : ""}
-        </div>`;
-      }).join("")}
-      <p class="muted" style="font-size:12px">Sources: ${kit.sources.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a>`).join(" · ")}</p>
+
+  const table = (rows, isMed) => `<div class="table-wrap"><table><thead><tr><th>Name</th>${kitSel == null ? "<th>Kit</th>" : ""}
+      ${isMed ? "<th>For</th>" : ""}<th class="num">Qty</th><th>Expiry</th>${isMed ? "<th>Opened</th>" : ""}<th>Where</th><th>Status</th></tr></thead><tbody>
+    ${rows.map((m) => {
+      const st = statuses.get(m.id), c = m.child_id ? childById(m.child_id) : null;
+      const detail = isMed ? [m.active_ingredient, m.strength, formLabel(m.form)].filter(Boolean).join(" · ") : "";
+      return `<tr class="click" data-id="${m.id}"><td><b>${esc(m.name)}</b>${clipBadge("medicines", m.id)}${detail ? `<br><span class="muted" style="font-size:12px">${esc(detail)}</span>` : ""}</td>
+        ${kitSel == null ? `<td>${esc(kitName(m.kit_id))}</td>` : ""}
+        ${isMed ? `<td>${c ? `<span class="dot" style="background:${esc(childColor(c))}"></span> ${esc(c.name)}` : '<span class="muted">family</span>'}</td>` : ""}
+        <td class="num">${m.quantity != null ? fmtNum(m.quantity, m.quantity % 1 ? 1 : 0) : ""} ${esc(m.unit || "")}</td>
+        <td>${m.expiry_date ? esc(fmtDate(m.expiry_date)) : ""}</td>
+        ${isMed ? `<td>${m.opened_date ? esc(fmtDate(m.opened_date)) : ""}${st.discard ? `<br><span class="muted" style="font-size:12px">use by ${esc(fmtDate(st.discard))}</span>` : ""}</td>` : ""}
+        <td>${esc(m.location || "")}</td>
+        <td><span class="badge ${st.level === 2 ? "hot" : st.level === 1 ? "warn" : ""}">${esc(st.text)}</span></td></tr>`;
+    }).join("") || `<tr><td colspan="8" class="empty">${isMed ? "No medicines here yet." : "No supplies here yet."}</td></tr>`}
+    </tbody></table></div>`;
+
+  const kitRef = state.ref ? state.ref.home_kit : null;
+  const kitPanel = kitRef ? `<div class="card"><h2>${esc(kitRef.title)}</h2>
+      <p class="muted" style="font-size:13px">${kitSel == null ? "Checked against all kits together. Pick a kit above to check it alone." : `Checked against the kit <b>${esc(kitName(kitSel))}</b>.`} ${esc(kitRef.note)}</p>
+      ${[["medicine", "Medicines"], ["supply", "Supplies and devices"]].map(([type, title]) => `<h3>${title}</h3>` +
+        kitRef.items.filter((k) => kitItemType(k) === type).map((k) => {
+          const have = inKit.filter((m) => m.kit_item === k.key && statuses.get(m.id).level < 2 && m.quantity !== 0);
+          return `<div class="kit-item ${have.length ? "have" : "missing"}">
+            <div class="row"><b>${have.length ? "✓" : "○"} ${esc(k.name)}</b><span class="spacer"></span>
+            ${have.length ? "" : `<button class="btn" data-kit-item="${esc(k.key)}">+ Add</button>`}</div>
+            <div class="muted" style="font-size:13px">${esc(k.purpose)} <span class="badge">${esc(k.source)}</span></div>
+            ${have.length ? `<div style="font-size:13px">You have: ${have.map((m) => esc(m.name) + (m.expiry_date ? ` (exp. ${esc(fmtDate(m.expiry_date))})` : "") + (kitSel == null ? ` · ${esc(kitName(m.kit_id))}` : "")).join(", ")}</div>` : ""}
+          </div>`;
+        }).join("")).join("")}
+      <p class="muted" style="font-size:12px">Sources: ${kitRef.sources.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>`).join(" · ")}</p>
     </div>` : "";
-  view.innerHTML = `<div class="med-layout"><div>
-      <div class="card"><div class="row"><h2 style="margin:0">Medicines at home</h2><span class="spacer"></span>
-        <label class="muted" style="font-size:13px"><input type="checkbox" id="only-issues" ${onlyIssues ? "checked" : ""}> only to review</label>
-        <button class="btn primary" id="add-med">+ Medicine</button></div>
-        <p>${bad ? `<span class="badge hot">${bad} expired / discard</span> ` : ""}${soon ? `<span class="badge warn">${soon} to check soon</span> ` : ""}
-          <span class="muted">${meds.length} items · warning ${setting("alerts.medicine_expiry_warning_days", 60)} days before expiry</span></p>
-        <div class="table-wrap"><table><thead><tr><th>Name</th><th>For</th><th class="num">Qty</th><th>Expiry</th><th>Opened</th><th>Where</th><th>Status</th></tr></thead><tbody>
-        ${shown.map((m) => {
-          const st = statuses.get(m.id), c = m.child_id ? childById(m.child_id) : null;
-          return `<tr class="click" data-id="${m.id}"><td><b>${esc(m.name)}</b>${clipBadge("medicines", m.id)}<br>
-              <span class="muted" style="font-size:12px">${esc([m.active_ingredient, m.strength, formLabel(m.form)].filter(Boolean).join(" · "))}</span></td>
-            <td>${c ? `<span class="dot" style="background:${esc(childColor(c))}"></span> ${esc(c.name)}` : '<span class="muted">family</span>'}</td>
-            <td class="num">${m.quantity != null ? fmtNum(m.quantity, m.quantity % 1 ? 1 : 0) : ""} ${esc(m.unit || "")}</td>
-            <td>${m.expiry_date ? esc(fmtDate(m.expiry_date)) : ""}</td>
-            <td>${m.opened_date ? esc(fmtDate(m.opened_date)) : ""}${st.discard ? `<br><span class="muted" style="font-size:12px">use by ${esc(fmtDate(st.discard))}</span>` : ""}</td>
-            <td>${esc(m.location || "")}</td>
-            <td><span class="badge ${st.level === 2 ? "hot" : st.level === 1 ? "warn" : ""}">${esc(st.text)}</span></td></tr>`;
-        }).join("") || '<tr><td colspan="7" class="empty">Nothing here yet. Add what you have at home, with the expiry date on the box.</td></tr>'}
-        </tbody></table></div>
-        <p class="muted" style="font-size:12px">Tip: add a photo of the box and the leaflet's dosing table to each medicine. Today: ${esc(fmtDate(today))}.</p>
-      </div></div><div>${kitHtml}</div></div>`;
-  view.querySelector("#add-med").onclick = () => openForm("medicines", {});
+
+  view.innerHTML = `<div class="row" style="margin-bottom:10px"><h2 style="margin:0">Kits</h2>
+      <div class="chips"><button class="chip ${kitSel == null ? "active" : ""}" data-kitsel="">All kits</button>
+      ${kits.map((k) => `<button class="chip ${k.id === kitSel ? "active" : ""}" data-kitsel="${k.id}">${esc(k.name)} <span class="muted">${state.data.medicines.filter((m) => m.kit_id === k.id).length}</span></button>`).join("")}
+      <button class="chip" id="add-kit">+ New kit</button></div><span class="spacer"></span>
+      ${kitSel != null ? `<button class="btn" id="edit-kit">Edit kit</button>` : ""}</div>
+    <div class="med-layout"><div>
+      <div class="card"><div class="row"><span>${bad ? `<span class="badge hot">${bad} expired / discard</span> ` : ""}${soon ? `<span class="badge warn">${soon} to check soon</span> ` : ""}
+          <span class="muted">${inKit.length} items · warning ${setting("alerts.medicine_expiry_warning_days", 60)} days before expiry</span></span><span class="spacer"></span>
+        <label class="muted" style="font-size:13px"><input type="checkbox" id="only-issues" ${onlyIssues ? "checked" : ""}> only to review</label></div></div>
+      <div class="card"><div class="row"><h2 style="margin:0">Medicines</h2><span class="spacer"></span><button class="btn primary" data-add-cat="medicine">+ Medicine</button></div>
+        ${table(visible.filter((m) => m.category !== "supply"), true)}
+        <p class="muted" style="font-size:12px">Tip: add a photo of the box and of the leaflet's dosing table. Today: ${esc(fmtDate(today))}.</p></div>
+      <div class="card"><div class="row"><h2 style="margin:0">Supplies and devices</h2><span class="spacer"></span><button class="btn primary" data-add-cat="supply">+ Supply</button></div>
+        <p class="muted" style="font-size:13px;margin-top:4px">Thermometer, plasters, gauze, saline vials, tweezers...</p>
+        ${table(visible.filter((m) => m.category === "supply"), false)}</div>
+    </div><div>${kitPanel}</div></div>`;
+
+  view.querySelectorAll("[data-kitsel]").forEach((b) => b.onclick = () => { state.medKit = b.dataset.kitsel ? Number(b.dataset.kitsel) : null; render(); });
+  view.querySelector("#add-kit").onclick = () => openForm("kits", {});
+  const ek = view.querySelector("#edit-kit");
+  if (ek) ek.onclick = () => editRow("kits", kitSel);
   view.querySelector("#only-issues").onchange = (e) => { state.medIssues = e.target.checked; render(); };
   view.querySelectorAll("tr.click").forEach((tr) => tr.addEventListener("click", () => editRow("medicines", Number(tr.dataset.id))));
-  view.querySelectorAll("[data-kit]").forEach((b) => b.addEventListener("click", () => {
-    const item = kit.items.find((k) => k.key === b.dataset.kit);
-    openForm("medicines", { kit_item: item.key, name: item.key === "antipyretic" ? "" : item.name.split(" (")[0] });
+  const defaultKit = kitSel ?? kits[0]?.id;
+  view.querySelectorAll("[data-add-cat]").forEach((b) => b.onclick = () => openForm("medicines", { category: b.dataset.addCat, kit_id: defaultKit }));
+  view.querySelectorAll("[data-kit-item]").forEach((b) => b.addEventListener("click", () => {
+    const item = kitRef.items.find((k) => k.key === b.dataset.kitItem);
+    openForm("medicines", { kit_item: item.key, category: kitItemType(item), kit_id: defaultKit,
+      name: item.key === "antipyretic" ? "" : item.name.split(" (")[0] });
   }));
 }
 
@@ -1153,7 +1191,7 @@ function renderTimeline(view) {
 const REPEAT_LABEL = { none: "once", weekly: "every week", monthly: "every month", yearly: "every year" };
 const SUGGESTED_REMINDERS = [
   { title: "Download a backup", repeat: "monthly", text: "Children & backup → Download backup, and copy it outside this computer." },
-  { title: "Review medicines at home", repeat: "monthly", text: "Medicines → only to review. Take expired ones to the pharmacy collection point." },
+  { title: "Review medicines at home", repeat: "monthly", text: "Home > Kits > only to review. Take expired ones to the pharmacy collection point." },
   { title: "Review vaccine guide data", repeat: "yearly", text: "RUNBOOK section 9: check calendar, CVI phones and fees against the official pages." },
   { title: "Check passports / ID before travelling", repeat: "none", text: "Expiry dates of passports and ID cards; visa requirements for China." },
   { title: "Test restoring a backup", repeat: "none", text: "RUNBOOK section 5.5." },
@@ -1186,9 +1224,9 @@ function autoAlerts() {
     const st = medicineStatus(m);
     const end = [m.expiry_date, st.discard].filter(Boolean).sort()[0];
     if (!end) continue;
-    if (st.level === 2) out.push({ key: `med-expired-${m.id}-${end}`, icon: "💊", level: 2,
+    if (st.level === 2) out.push({ key: `med-expired-${m.id}-${end}`, icon: m.category === "supply" ? "🩹" : "💊", level: 2,
       text: `${m.name}: ${st.text === "expired" ? "expired on " + fmtDate(m.expiry_date) : "opened more than " + m.use_within_days + " days ago"}`, open: ["medicines", m.id] });
-    else if (daysBetween(today, end) <= setting("alerts.medicine_expiry_alert_days", 30)) out.push({ key: `med-soon-${m.id}-${end}`, icon: "💊", level: 1,
+    else if (daysBetween(today, end) <= setting("alerts.medicine_expiry_alert_days", 30)) out.push({ key: `med-soon-${m.id}-${end}`, icon: m.category === "supply" ? "🩹" : "💊", level: 1,
       text: `${m.name}: use or replace before ${fmtDate(end)}`, open: ["medicines", m.id] });
   }
   for (const v of forVisible(state.data.vaccines).filter((x) => x.status === "scheduled")) {
@@ -1411,7 +1449,7 @@ function renderReport(view) {
       ${ds.map((d) => `<tr><td>${esc(docLabel(d.doc_type))}</td><td>${esc(d.number)}</td><td>${d.issued_on ? esc(fmtDate(d.issued_on)) : ""}</td><td>${d.expiry_date ? esc(fmtDate(d.expiry_date)) : ""}</td></tr>`).join("")}</tbody></table>` : '<p class="muted">No documents for this child.</p>'));
   }
   if (sec.medicines) {
-    const ms = state.data.medicines.filter((m) => m.child_id === c.id);
+    const ms = state.data.medicines.filter((m) => m.child_id === c.id && m.category !== "supply");
     parts.push(block("Medicines for this child", ms.length ? `<table><thead><tr><th>Name</th><th>Active ingredient</th><th>Strength</th><th>Expiry</th><th>Notes</th></tr></thead><tbody>
       ${ms.map((m) => `<tr><td>${esc(m.name)}</td><td>${esc(m.active_ingredient)}</td><td>${esc(m.strength)}</td><td>${m.expiry_date ? esc(fmtDate(m.expiry_date)) : ""}</td><td>${esc(m.notes)}</td></tr>`).join("")}</tbody></table>` : '<p class="muted">No medicines assigned to this child.</p>'));
   }
@@ -1661,18 +1699,24 @@ const FORMS = {
     ["text", "Details", "textarea"],
     ["_remind", "Remind me to repeat it (e.g. next dentist check)", "remind_again"],
   ] },
-  medicines: { title: "Medicine", fields: [
+  kits: { title: "Kit", fields: [
+    ["name", "Name (e.g. Home, Car, Grandparents)", "text", { required: true }],
+    ["notes", "Notes (where it is, who checks it...)", "textarea"],
+  ] },
+  medicines: { title: "Kit item", fields: [
+    ["category", "Type", "select", { required: true, options: [["medicine", "Medicine"], ["supply", "Supply or device (thermometer, plasters, gauze...)"]] }],
+    ["kit_id", "Kit", "kitsel"],
     ["name", "Name (as on the box)", "text", { required: true }],
-    ["active_ingredient", "Active ingredient (e.g. paracetamol)", "text", { list: "ingredient-list" }],
-    ["form", "Form", "select", { options: [["", "-"], ...MEDICINE_FORMS] }],
-    ["strength", "Strength (e.g. 100 mg/ml)", "text"],
+    ["active_ingredient", "Active ingredient (e.g. paracetamol)", "text", { list: "ingredient-list", medOnly: true }],
+    ["form", "Form", "select", { options: [["", "-"], ...MEDICINE_FORMS.filter(([v]) => v !== "device")], medOnly: true }],
+    ["strength", "Strength (e.g. 100 mg/ml)", "text", { medOnly: true }],
     ["quantity", "Quantity", "number", { step: "0.1", min: "0" }],
     ["unit", "Unit (bottles, ml, tablets...)", "text"],
     ["expiry_date", "Expiry date", "date"],
     ["opened_date", "Opened on", "date"],
-    ["use_within_days", "Use within N days after opening (see leaflet)", "number", { step: "1", min: "0" }],
-    ["location", "Where it is kept", "text", { list: "location-list" }],
-    ["child_id", "For", "child_optional"],
+    ["use_within_days", "Use within N days after opening (see leaflet)", "number", { step: "1", min: "0", medOnly: true }],
+    ["location", "Where in the kit (shelf, bag...)", "text", { list: "location-list" }],
+    ["child_id", "For", "child_optional", { medOnly: true }],
     ["kit_item", "Home kit item", "kit"],
     ["notes", "Notes (dose by weight from paediatrician, etc.)", "textarea"],
   ] },
@@ -1713,6 +1757,8 @@ const FORMS = {
   ] },
 };
 const ATTACHABLE = new Set(["measurements", "fever_readings", "vaccines", "notes", "medicines", "reminders", "treatments", "foods", "documents"]);
+// Fields that hold a date the child must already have been born on (also checked by the server).
+const BIRTH_BOUND_FIELDS = { measurements: ["date"], fever_readings: ["date"], vaccines: ["date"], notes: ["date", "end_date"], foods: ["date"], treatments: ["start_date"], treatment_doses: ["date"] };
 
 function datalist(id, values) {
   const uniq = [...new Set(values.filter(Boolean).map((v) => v.trim()))].sort();
@@ -1761,7 +1807,9 @@ function openForm(resource, values = {}, rowId = null) {
   const defaults = { ...values };
   if (resource === "reminders" && !defaults.show_from) defaults.show_from = isoDate(new Date());
   if (resource === "reminders" && !defaults.repeat) defaults.repeat = "none";
-  if (!["children", "medicines", "reminders", "documents", "treatment_doses"].includes(resource) && defaults.child_id == null) {
+  if (resource === "medicines" && !defaults.category) defaults.category = "medicine";
+  if (resource === "medicines" && defaults.kit_id == null) defaults.kit_id = state.medKit ?? state.data.kits[0]?.id;
+  if (!["children", "medicines", "reminders", "documents", "treatment_doses", "kits"].includes(resource) && defaults.child_id == null) {
     defaults.child_id = state.childId ?? state.data.children[0]?.id;
   }
   if (resource === "vaccines" && !defaults.status) defaults.status = defaults.date > isoDate(new Date()) ? "scheduled" : "given";
@@ -1777,6 +1825,11 @@ function openForm(resource, values = {}, rowId = null) {
       const none = type === "child_optional" ? `<option value="">Whole family</option>` : "";
       input = `<select name="${name}" ${type === "child" ? "required" : ""}>${none}${state.data.children.map((c) =>
         `<option value="${c.id}" ${v !== "" && c.id === Number(v) ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>`;
+    } else if (type === "kitsel") {
+      input = `<select name="${name}" required>${state.data.kits.map((k) =>
+        `<option value="${k.id}" ${k.id === Number(v) ? "selected" : ""}>${esc(k.name)}</option>`).join("")}</select>`;
+    } else if (type === "time") {
+      input = `<input type="text" name="${name}" value="${esc(v)}" ${req} inputmode="numeric" autocomplete="off" placeholder="HH:MM (e.g. 21 = 21:00)" class="time-input">`;
     } else if (type === "remind_again") {
       input = `<select name="${name}"><option value="">No</option><option value="6">In 6 months</option><option value="12">In 12 months</option></select>`;
     } else if (type === "treatment") {
@@ -1794,20 +1847,43 @@ function openForm(resource, values = {}, rowId = null) {
       const extra = ["step", "min", "max", "list"].filter((k) => opts[k]).map((k) => `${k}="${opts[k]}"`).join(" ");
       input = `<input type="${type}" name="${name}" value="${esc(v)}" ${req} ${extra}>`;
     }
-    return `<div class="field"><label>${esc(label)}</label>${input}</div>`;
+    return `<div class="field${opts.medOnly ? " med-only" : ""}"><label>${esc(label)}</label>${input}</div>`;
   }).join("");
   const attachBox = ATTACHABLE.has(resource) ? `<div class="field"><label>Photos and documents</label>
       <div class="thumbs" id="thumbs"></div>
       <div class="row"><label class="btn">📷 Photo or file<input type="file" id="att-input" accept="image/*,application/pdf" multiple hidden></label>
       <span class="muted" style="font-size:12px">or paste a screenshot here (Ctrl+V / long-press → Paste)</span></div></div>` : "";
   document.getElementById("dialog-fields").innerHTML = html + attachBox +
-    datalist("med-list", state.data.fever_readings.map((r) => r.medication).concat(state.data.medicines.map((m) => m.name))) +
+    datalist("med-list", state.data.fever_readings.map((r) => r.medication).concat(state.data.medicines.filter((m) => m.category !== "supply").map((m) => m.name))) +
     datalist("vaccine-list", state.data.vaccines.map((r) => r.vaccine).concat(state.ref ? state.ref.spain_schedule.items.map((i) => i.vaccine) : [])) +
     datalist("ingredient-list", state.data.medicines.map((m) => m.active_ingredient)) +
     datalist("location-list", state.data.medicines.map((m) => m.location)) +
     datalist("food-list", state.data.foods.map((f) => f.food));
   const errEl = document.getElementById("dialog-error");
   errEl.textContent = "";
+  const formEl = document.getElementById("dialog-form");
+  formEl.querySelectorAll(".time-input").forEach((inp) => inp.addEventListener("blur", () => {
+    const t = normalizeTime(inp.value);
+    if (t) inp.value = t;
+  }));
+  const birthFields = BIRTH_BOUND_FIELDS[resource] || [];
+  const applyBirthMin = () => {
+    let childId = formEl.elements.child_id ? Number(formEl.elements.child_id.value) : null;
+    if (resource === "treatment_doses" && formEl.elements.treatment_id) {
+      childId = state.data.treatments.find((t) => t.id === Number(formEl.elements.treatment_id.value))?.child_id;
+    }
+    const kid = childId ? childById(childId) : null;
+    birthFields.forEach((f) => { if (formEl.elements[f]) formEl.elements[f].min = kid ? kid.birth_date : ""; });
+  };
+  if (birthFields.length) {
+    applyBirthMin();
+    ["child_id", "treatment_id"].forEach((f) => formEl.elements[f] && formEl.elements[f].addEventListener("change", applyBirthMin));
+  }
+  if (resource === "medicines") {
+    const toggle = () => formEl.querySelectorAll(".med-only").forEach((el) => { el.style.display = formEl.elements.category.value === "supply" ? "none" : ""; });
+    formEl.elements.category.addEventListener("change", toggle);
+    toggle();
+  }
 
   // ---- attachments -----------------------------------------------------
   const pending = [];          // files chosen before the record exists
@@ -1888,7 +1964,15 @@ function openForm(resource, values = {}, rowId = null) {
     for (const [name, , type] of spec.fields) {
       const raw = form.elements[name].value;
       if (type === "remind_again") { remindMonths = raw ? Number(raw) : null; continue; }
-      if (type === "child" || type === "treatment") body[name] = Number(raw);
+      if (type === "time") {
+        if (raw.trim() === "") { body[name] = ""; continue; }
+        const t = normalizeTime(raw);
+        if (!t) { errEl.textContent = `Time "${raw}" not understood: write it as 21, 21:30 or 2130.`; return; }
+        body[name] = t;
+        form.elements[name].value = t;
+        continue;
+      }
+      if (type === "child" || type === "treatment" || type === "kitsel") body[name] = Number(raw);
       else if (type === "child_optional" || type === "number") body[name] = raw === "" ? null : Number(raw);
       else body[name] = raw;
     }
