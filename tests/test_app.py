@@ -1,5 +1,6 @@
 """End-to-end tests for the Kids Health Log server (standard library only)."""
 import base64
+import io
 import json
 import os
 import sys
@@ -356,6 +357,98 @@ open(path, "w", encoding="utf-8").write(original)
 os.remove(os.path.join(cfg_dir, "settings.json"))
 server.init_config()
 check("deleted config file restored from defaults on start", os.path.exists(os.path.join(cfg_dir, "settings.json")))
+
+# leaflets and the CIMA lookup (network replaced by a fake that answers like cima.aemps.es)
+FAKE_PDF = b"%PDF-1.4 fake leaflet"
+CIMA_ITEM = {"nregistro": "49302", "nombre": "APIRETAL 100 mg/ml SOLUCION ORAL", "labtitular": "Laboratorios Ern S.A.",
+             "comerc": True, "docs": [{"tipo": 1, "url": "https://cima.aemps.es/cima/pdfs/ft/49302/FT_49302.pdf"},
+                                      {"tipo": 2, "url": "https://cima.aemps.es/cima/pdfs/p/49302/P_49302.pdf",
+                                       "urlHtml": "https://cima.aemps.es/cima/dochtml/p/49302/P_49302.html"}]}
+OLD_ITEM = {**CIMA_ITEM, "nregistro": "56301", "nombre": "APIRETAL NINOS 250mg SUPOSITORIOS", "comerc": False}
+requested = []
+
+
+class FakeResponse(io.BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+class FakeOpener:
+    mode = "ok"
+
+    def open(self, req, timeout=None):
+        url = req.full_url
+        requested.append(url)
+        if FakeOpener.mode == "offline":
+            raise urllib.error.URLError("Temporary failure in name resolution")
+        if "/rest/medicamentos?" in url:
+            return FakeResponse(json.dumps({"totalFilas": 2, "pagina": 1, "tamanioPagina": 25, "resultados": [OLD_ITEM, CIMA_ITEM]}).encode())
+        if "/rest/medicamento?" in url:
+            return FakeResponse(json.dumps(CIMA_ITEM).encode())
+        if url.endswith(".pdf"):
+            return FakeResponse(b"<html>error page</html>" if FakeOpener.mode == "html" else FAKE_PDF)
+        raise urllib.error.HTTPError(url, 404, "Not found", {}, None)
+
+
+real_build_opener = server.urllib.request.build_opener
+server.urllib.request.build_opener = lambda *handlers: FakeOpener()
+
+s, lf = call("POST", "/api/leaflets", {"name": "Apiretal", "dosing": "10-15 mg/kg every 4-6 h"})
+check("create leaflet (no child needed)", s == 201 and lf["name"] == "Apiretal", lf)
+s, found = call("GET", "/api/cima/search?name=apiretal")
+check("CIMA search: marketed first, leaflet links kept",
+      s == 200 and found["total"] == 2 and found["results"][0]["nregistro"] == "49302" and found["results"][0]["marketed"]
+      and found["results"][0]["leaflet_pdf"].endswith("P_49302.pdf"), found)
+check("CIMA search went only to cima.aemps.es over HTTPS", all(u.startswith("https://cima.aemps.es/") for u in requested), requested)
+s, e = call("GET", "/api/cima/search?name=ap")
+check("CIMA search needs 3 letters", s == 400, e)
+s, got = call("POST", f"/api/leaflets/{lf['id']}/cima", {"nregistro": "49302"})
+check("leaflet PDF downloaded and attached", s == 201 and got["attachment"]["mime"] == "application/pdf"
+      and got["leaflet"]["nregistro"] == "49302" and got["leaflet"]["source_url"].endswith("P_49302.html"), got)
+s, raw = call("GET", f"/api/attachments/{got['attachment']['id']}/file")
+check("stored leaflet file is the PDF", s == 200 and raw == FAKE_PDF)
+s, e = call("POST", f"/api/leaflets/{lf['id']}/cima", {"nregistro": "../../etc"})
+check("reject strange registration number", s == 400, e)
+s, e = call("POST", "/api/leaflets/9999/cima", {"nregistro": "49302"})
+check("unknown leaflet -> 404", s == 404, e)
+FakeOpener.mode = "html"
+s, e = call("POST", f"/api/leaflets/{lf['id']}/cima", {"nregistro": "49302"})
+check("non-PDF answer is refused", s == 502 and "PDF" in e["error"], e)
+FakeOpener.mode = "offline"
+s, e = call("GET", "/api/cima/search?name=apiretal")
+check("no internet -> clear 502 message", s == 502 and "Could not reach cima.aemps.es" in e["error"], e)
+FakeOpener.mode = "ok"
+try:
+    server.check_cima_url("https://evil.example.com/x.pdf")
+    check("downloads outside cima.aemps.es refused", False)
+except server.ValidationError:
+    check("downloads outside cima.aemps.es refused", True)
+try:
+    server.check_cima_url("http://cima.aemps.es/x.pdf")
+    check("plain HTTP refused", False)
+except server.ValidationError:
+    check("plain HTTP refused", True)
+settings_path = os.path.join(server.CONFIG_DIR, "settings.json")
+settings_text = open(settings_path, encoding="utf-8").read()
+off = json.loads(settings_text)
+off["settings"]["leaflets"]["cima_lookup"] = False
+open(settings_path, "w", encoding="utf-8").write(json.dumps(off))
+requested.clear()
+s, e = call("GET", "/api/cima/search?name=apiretal")
+s2, e2 = call("POST", f"/api/leaflets/{lf['id']}/cima", {"nregistro": "49302"})
+check("lookup switched off: refused and nothing requested", s == 400 and s2 == 400 and not requested, (e, e2, requested))
+open(settings_path, "w", encoding="utf-8").write(settings_text)
+s, exp = call("GET", "/api/export")
+check("leaflets and their PDF in the backup", any(l["id"] == lf["id"] for l in exp["leaflets"])
+      and any(a["resource"] == "leaflets" and a["content_base64"] for a in exp["attachments"]))
+s, _ = call("DELETE", f"/api/leaflets/{lf['id']}")
+s, atts = call("GET", "/api/attachments?resource=leaflets")
+check("deleting a leaflet deletes its files", s == 200 and atts == [], atts)
+server.urllib.request.build_opener = real_build_opener
+
 
 # basic auth
 server.APP_PASSWORD = "secret"

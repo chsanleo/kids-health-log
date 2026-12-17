@@ -275,6 +275,9 @@ of every file. Check a file without the app:
 | A reminder does not appear | "Show from" is in the future, it is done, or it belongs to another child | **Reminders** lists them as "Upcoming" or "Done"; select **All** in the child chips. |
 | Red line "Configuration file config/…: line N, column M" | Typo in that file (missing comma or quote) | Open the file at that line, fix it, reload. Meanwhile the app uses the default values for that file. To start over: delete the file and `docker compose restart`. |
 | A change in `config/` does not show | Page not reloaded, or edited the copy in `app/config_defaults/` | Reload the page. Edit the files in `config/` (next to `data/`), not those inside `app/`. |
+| "Could not reach cima.aemps.es" in Home → Leaflets | No internet, a VPN or exit node blocking it, or CIMA down | Check the internet connection on the computer running Docker, then try again. Meanwhile open the leaflet on the CIMA website, download it and attach it with **+ Add leaflet**. |
+| "CIMA lookup is switched off" | `leaflets.cima_lookup` is `false` in `config/settings.json` | Set it to `true` and reload, or attach leaflets by hand. |
+| Find in CIMA returns nothing | Brand written differently, or not authorised in Spain | Search by active ingredient (*paracetamol*, *ibuprofeno*), or attach a photo of the leaflet. |
 | Growth chart has no curves | Child's sex or birth date missing or wrong | Edit the child in **Children & backup**. |
 | A measurement is "outside the WHO age range" | Weight after 10 y, head after 5 y | Expected: there is no WHO reference beyond those ages. |
 

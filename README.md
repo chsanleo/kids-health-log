@@ -8,7 +8,8 @@ visits, teeth, tummy aches...), foods and allergies, documents, the medicines yo
 and a PDF report to take to the paediatrician.
 
 - **Private**: one Docker container on your computer. No account, no cloud, no internet needed
-  after installing. Your data is a folder you can copy.
+  after installing (the only exception is the optional **Find in CIMA** button in Home → Leaflets).
+  Your data is a folder you can copy.
 - **Simple**: a web page you open in the browser of your computer or phone.
 - **Editable**: phone numbers, calendars, travel data and alert settings are plain JSON files
   in a `config/` folder.
@@ -95,6 +96,7 @@ section remembers the last screen you used.
 | | Spain calendar | The 2026 calendar and the status of each child's doses. |
 | | Travel | Vaccines by world region or country, minimum ages per child, China in detail, vaccination centres (Valencia first). |
 | **Home** | Kits | Several kits (home, car, grandparents...), each with its medicines and its supplies (thermometer, plasters, gauze...) in separate lists, expiry warnings, and the recommended kit checked per kit. |
+| | Leaflets | Every medicine used in fevers or treatments or kept in a kit, with a dose summary and the official leaflet (downloaded from CIMA, or your own photo or PDF). |
 | | Documents | Passports, ID, visas, health cards... with expiry warnings and photo. |
 | | Reminders | Your own notifications and the automatic alerts. |
 | **Report** | Report (PDF) | Per child and period; you choose the sections. |
@@ -154,6 +156,26 @@ Each kit has two lists:
 The recommended kit on the right is checked against the selected kit, split into medicines and
 supplies; **+ Add** fills the form for that kit. **only to review** shows what is expired or
 about to. A kit can only be deleted when it is empty, and there is always at least one.
+
+### Leaflets (dose tables at a glance)
+**Home → Leaflets** lists, without typing anything, every medicine you have written in a fever
+reading or a treatment, or keep in a kit. Names that start with the same word count as one
+medicine (*Apiretal* and *Apiretal 100 mg/ml*). Medicines without a leaflet come first.
+
+- **🔎 Find in CIMA** searches the medicine on [CIMA](https://cima.aemps.es/cima/publico/home.html),
+  the database of the Spanish medicines agency (AEMPS). Each result has **View** (official
+  leaflet page) and **Save leaflet**, which downloads the official leaflet PDF and keeps it here.
+  If nothing is found, try the active ingredient (e.g. *paracetamol*).
+- **+ Add leaflet** takes a photo of the paper leaflet, a PDF or a pasted screenshot, like any
+  other form.
+- **Doses at a glance**: copy the leaflet's dosing table (weight or age → dose, interval, maximum
+  per day). It is shown in large text on the card, so you do not have to open the PDF.
+
+Children's doses usually depend on weight. If the paediatrician gave you a different dose, that
+one counts: write it in **Notes**.
+
+**Find in CIMA** is the only part of the app that goes online, and only when you press it. To
+turn it off, set `"leaflets": {"cima_lookup": false}` in `config/settings.json`.
 
 ### Documents
 **Home → Documents → + Document**: type, holder, number, dates and a photo.
@@ -238,6 +260,7 @@ Rules:
 | `travel_default_region` | `east_asia` | Region opened first in Vaccines → Travel (a key of `travel.regions`). |
 | `child_colours` | 6 colours | Colours given to new children (each child's colour can also be changed in its form). |
 | `max_photo_side_px` | 2000 | Larger photos are reduced to this size before saving. |
+| `leaflets.cima_lookup` | `true` | `false` hides **Find in CIMA** and the server refuses any lookup: the app never goes online. |
 | `suggested_reminders` | 5 items | Buttons under Home → Reminders → Suggested reminders (`title`, `repeat`, `text`). |
 | `reference_data_retrieved` | `2026-12-15` | Date shown next to the sources; update it when you review the data. |
 
@@ -291,8 +314,12 @@ file), `tools/backup.sh`, or a copy of the folders. Details and restore: RUNBOOK
 
 ## 7. Privacy and security
 
-- The server makes no outbound connections and the page loads no external scripts, fonts or
-  images. External addresses are only the source links, which open if you click them.
+- The page loads no external scripts, fonts or images. External addresses are only the source
+  links, which open if you click them.
+- The server makes one kind of outbound connection, and only when you press **Find in CIMA** or
+  **Save leaflet** in Home → Leaflets: HTTPS requests to `cima.aemps.es` carrying the medicine
+  name or registration number, never your children's data. Downloads from any other address are
+  refused, redirects included. `leaflets.cima_lookup: false` turns it off.
 - By default only this computer can open the app (`127.0.0.1`).
 - For phones at home: set `APP_PASSWORD` and open the port to the home network (RUNBOOK
   section 4). The connection is plain HTTP: never forward the port on your router.
@@ -329,6 +356,8 @@ percentile = normal CDF of z. From 0 to 2 years the WHO curve is recumbent lengt
 - Vaccination centre phones were extracted automatically; confirm them before calling.
 - One shared login, no per-person accounts or change history.
 - Alerts appear inside the app; no push notifications.
+- Find in CIMA covers medicines authorised in Spain. The dose summary is what you copy from the
+  leaflet; the app does not read the PDF.
 - WHO references end at 10 years (weight), 5 years (head) and 19 years (height).
 
 ## 10. For developers
@@ -356,10 +385,12 @@ kids-health-log/
 
 | Method and path | Purpose |
 |---|---|
-| `GET /api/<table>` | List rows. Tables: `children`, `measurements`, `fever_readings`, `vaccines`, `notes` (events), `kits`, `medicines` (`category`: `medicine` or `supply`; `kit_id`), `reminders`, `dismissals`, `treatments`, `treatment_doses`, `foods`, `documents`. Filters: `child_id`, `treatment_id`; `from`, `to` (YYYY-MM-DD) on dated tables. |
+| `GET /api/<table>` | List rows. Tables: `children`, `measurements`, `fever_readings`, `vaccines`, `notes` (events), `kits`, `medicines` (`category`: `medicine` or `supply`; `kit_id`), `reminders`, `dismissals`, `treatments`, `treatment_doses`, `foods`, `documents`, `leaflets`. Filters: `child_id`, `treatment_id`; `from`, `to` (YYYY-MM-DD) on dated tables. |
 | `POST /api/<table>` · `PUT /api/<table>/<id>` · `DELETE /api/<table>/<id>` | Create, update some fields, delete (deleting a record deletes its attachments; deleting a child deletes its records). |
 | `GET/POST /api/attachments?resource=&row_id=` | List or upload (raw body, `Content-Type`, `X-Filename`; PNG, JPEG, WEBP, GIF or PDF, max 15 MB). |
 | `GET /api/attachments/<id>/file` · `DELETE /api/attachments/<id>` | Download or delete a file. |
+| `GET /api/cima/search?name=` | Search CIMA by name (at least 3 letters). Returns `results` with `nregistro`, `name`, `holder`, `marketed`, `leaflet_pdf`, `leaflet_html`; 502 if CIMA cannot be reached. |
+| `POST /api/leaflets/<id>/cima` | Body `{"nregistro": "..."}`: downloads that medicine's leaflet PDF from CIMA and attaches it to the leaflet. |
 | `GET /api/config` | Merged configuration, file list and errors. |
 | `GET /api/export` · `POST /api/import` | Full backup with photos / restore (**replaces all data**). |
 | `GET /api/export.csv?table=` | CSV of one table. |

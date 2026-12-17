@@ -4,10 +4,10 @@
 // State and helpers
 // ---------------------------------------------------------------------------
 const RESOURCES = ["children", "measurements", "fever_readings", "vaccines", "notes", "kits", "medicines", "reminders", "dismissals",
-  "treatments", "treatment_doses", "foods", "documents"];
+  "treatments", "treatment_doses", "foods", "documents", "leaflets"];
 const PALETTE = ["#2f6f5e", "#c0573a", "#3a64b0", "#8a5bb0", "#b08a1f", "#2c8a9a"];
 const state = {
-  data: { children: [], measurements: [], fever_readings: [], vaccines: [], notes: [], kits: [], medicines: [], reminders: [], dismissals: [], treatments: [], treatment_doses: [], foods: [], documents: [], attachments: [] },
+  data: { children: [], measurements: [], fever_readings: [], vaccines: [], notes: [], kits: [], medicines: [], reminders: [], dismissals: [], treatments: [], treatment_doses: [], foods: [], documents: [], leaflets: [], attachments: [] },
   who: null,
   view: "calendar",
   childId: null,          // null = all children
@@ -161,7 +161,7 @@ const NAV = [
   ["Growth", [["growth", "Growth"], ["compare", "Compare"], ["timeline", "Timeline"]]],
   ["Health", [["fever", "Fever"], ["treatments", "Treatments"], ["events", "Events"], ["foods", "Foods"]]],
   ["Vaccines", [["vaccines", "Vaccines given"], ["guide", "Spain calendar"], ["travel", "Travel"]]],
-  ["Home", [["medicines", "Kits"], ["documents", "Documents"], ["reminders", "Reminders"]]],
+  ["Home", [["medicines", "Kits"], ["leaflets", "Leaflets"], ["documents", "Documents"], ["reminders", "Reminders"]]],
   ["Report", [["report", "Report (PDF)"]]],
   ["Settings", [["settings", "Children & backup"]]],
 ];
@@ -193,7 +193,7 @@ function render() {
   renderChips();
   renderAlerts();
   const view = document.getElementById("view");
-  if (!state.data.children.length && !["settings", "medicines", "reminders", "documents"].includes(state.view)) {
+  if (!state.data.children.length && !["settings", "medicines", "leaflets", "reminders", "documents"].includes(state.view)) {
     view.innerHTML = `<div class="card"><h2>Welcome</h2>
       <p>Start by adding your children. Everything is stored only on this server.</p>
       <button class="btn primary" id="first-child">Add a child</button></div>`;
@@ -203,7 +203,7 @@ function render() {
   ({ calendar: renderCalendar, growth: renderGrowth, compare: renderCompare, timeline: renderTimeline,
      fever: renderFever, events: renderEvents, vaccines: renderVaccines, guide: renderGuide, travel: renderGuide,
      medicines: renderMedicines, reminders: renderReminders, report: renderReport, settings: renderSettings,
-     treatments: renderTreatments, foods: renderFoods, documents: renderDocuments })[state.view](view);
+     treatments: renderTreatments, foods: renderFoods, documents: renderDocuments, leaflets: renderLeaflets })[state.view](view);
 }
 
 // ---------------------------------------------------------------------------
@@ -1641,6 +1641,135 @@ function renderDocuments(view) {
 }
 
 // ---------------------------------------------------------------------------
+// Leaflets: dose summary and official leaflet for every medicine used or kept at home
+// ---------------------------------------------------------------------------
+// "Apiretal 100 mg/ml" and "apiretal" are the same medicine here: grouped by the first word, without accents.
+function medKey(name) {
+  return String(name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().split(/[\s,(/]+/)[0];
+}
+
+function leafletGroups() {
+  const groups = new Map();
+  const group = (name) => {
+    const key = medKey(name);
+    if (!key) return null;
+    if (!groups.has(key)) groups.set(key, { key, names: new Set(), fevers: 0, treatments: 0, lastUsed: "", kits: new Set(), leaflets: [] });
+    const g = groups.get(key);
+    g.names.add(name.trim());
+    return g;
+  };
+  for (const r of state.data.fever_readings) {
+    const g = r.medication && group(r.medication);
+    if (g) { g.fevers++; if (r.date > g.lastUsed) g.lastUsed = r.date; }
+  }
+  for (const t of state.data.treatments) {
+    const g = group(t.medicine);
+    if (g) { g.treatments++; if (t.start_date > g.lastUsed) g.lastUsed = t.start_date; }
+  }
+  for (const m of state.data.medicines.filter((x) => x.category !== "supply")) {
+    const g = group(m.name);
+    if (g) g.kits.add(kitName(m.kit_id));
+  }
+  for (const l of state.data.leaflets) {
+    const g = group(l.name);
+    if (g) g.leaflets.push(l);
+  }
+  return [...groups.values()].sort((a, b) => (b.leaflets.length ? 0 : 1) - (a.leaflets.length ? 0 : 1) ||
+    (b.lastUsed || "").localeCompare(a.lastUsed || "") || a.key.localeCompare(b.key));
+}
+
+function renderLeaflets(view) {
+  const groups = leafletGroups();
+  const online = !!setting("leaflets.cima_lookup", true);
+  const cima = state.cima || (state.cima = {});
+  const missing = groups.filter((g) => !g.leaflets.length).length;
+  const shortest = (g) => [...g.names].sort((a, b) => a.length - b.length)[0];
+
+  const attachmentsHtml = (l) => attachmentsFor("leaflets", l.id).map((a) => a.mime === "application/pdf"
+    ? `<a class="btn" href="/api/attachments/${a.id}/file" target="_blank">📄 ${esc(a.filename)}</a>`
+    : `<a href="/api/attachments/${a.id}/file" target="_blank"><img class="leaflet-img" src="/api/attachments/${a.id}/file" alt="${esc(a.filename)}"></a>`).join("");
+
+  const cimaBox = (g) => {
+    const c = cima[g.key];
+    if (!c) return "";
+    if (c.loading) return `<p class="muted">Searching CIMA for “${esc(c.query)}”...</p>`;
+    const err = c.error ? `<p class="error">${esc(c.error)}</p>` : "";
+    if (!c.results) return err;
+    if (!c.results.length) return `<p class="muted">CIMA found nothing for “${esc(c.query)}”. Try the active ingredient (e.g. paracetamol) or attach a photo of the leaflet.</p>`;
+    return err + `<div class="table-wrap"><table><thead><tr><th>CIMA: ${c.total} result(s) for “${esc(c.query)}”</th><th>Holder</th><th></th></tr></thead><tbody>
+      ${c.results.map((r, i) => `<tr><td>${esc(r.name)} ${r.marketed ? "" : '<span class="badge">not marketed</span>'}</td><td class="muted">${esc(r.holder)}</td>
+        <td style="white-space:nowrap">${r.leaflet_html ? `<a class="btn" href="${esc(r.leaflet_html)}" target="_blank" rel="noopener noreferrer">View</a>` : ""}
+        ${r.leaflet_pdf ? `<button class="btn primary" data-cima-save="${esc(g.key)}" data-i="${i}">Save leaflet</button>` : '<span class="muted">no leaflet</span>'}</td></tr>`).join("")}
+      </tbody></table></div>`;
+  };
+
+  const card = (g) => {
+    const uses = [g.fevers ? `${g.fevers}× in fevers` : "", g.treatments ? `${g.treatments} treatment(s)` : ""].filter(Boolean).join(", ");
+    const facts = [uses && `Used: ${uses}${g.lastUsed ? `, last ${fmtDate(g.lastUsed)}` : ""}`, g.kits.size ? `In kit: ${[...g.kits].join(", ")}` : ""].filter(Boolean);
+    const body = g.leaflets.map((l) => `<div class="leaflet">
+        <div class="row"><b>${esc(l.name)}</b>${l.active_ingredient ? `<span class="muted">${esc(l.active_ingredient)}</span>` : ""}<span class="spacer"></span>
+          ${l.source_url ? `<a class="btn" href="${esc(l.source_url)}" target="_blank" rel="noopener noreferrer">Official page</a>` : ""}
+          <button class="btn" data-edit-leaflet="${l.id}">Edit</button></div>
+        ${l.dosing ? `<div class="dosing">${esc(l.dosing)}</div>` : `<p class="muted" style="font-size:13px">No dose summary yet: open the leaflet and copy its dosing table into “Doses at a glance”.</p>`}
+        ${l.notes ? `<p style="font-size:13px">${esc(l.notes)}</p>` : ""}
+        <div class="row" style="gap:8px;flex-wrap:wrap">${attachmentsHtml(l) || '<span class="muted" style="font-size:13px">No leaflet file yet.</span>'}</div>
+      </div>`).join("");
+    return `<div class="card">
+      <div class="row"><h3 style="margin:0">${esc([...g.names].join(" · "))}</h3><span class="spacer"></span>
+        ${g.leaflets.length ? '<span class="badge ok">leaflet saved</span>' : '<span class="badge warn">no leaflet</span>'}</div>
+      ${facts.length ? `<p class="muted" style="font-size:13px;margin:4px 0">${esc(facts.join(" · "))}</p>` : ""}
+      ${body}
+      <div class="row" style="margin-top:8px">
+        ${online ? `<button class="btn" data-cima="${esc(g.key)}" data-q="${esc(shortest(g))}">🔎 Find in CIMA</button>` : ""}
+        <button class="btn" data-add-leaflet="${esc(shortest(g))}">${g.leaflets.length ? "+ Another leaflet" : "+ Add leaflet (photo, PDF or notes)"}</button></div>
+      ${cimaBox(g)}
+    </div>`;
+  };
+
+  view.innerHTML = `<div class="row" style="margin-bottom:12px"><h2 style="margin:0">Leaflets</h2><span class="spacer"></span>
+      <button class="btn primary" id="add-leaflet">+ Leaflet</button></div>
+    <p class="muted">Every medicine you have used in fevers or treatments, or keep in a kit, with its dose table and the official leaflet,
+      in case the paper one gets lost. ${missing ? `<b>${missing}</b> without a leaflet yet.` : ""}
+      ${online ? "“Find in CIMA” looks the medicine up on cima.aemps.es (Spanish medicines agency) and saves the official leaflet PDF here; it is the only button that goes online." :
+        `CIMA lookup is off (config/settings.json). You can still open <a href="https://cima.aemps.es/cima/publico/home.html" target="_blank" rel="noopener noreferrer">CIMA</a>, download the leaflet and attach it.`}</p>
+    <p class="muted" style="font-size:13px">Children's doses usually depend on weight. When the paediatrician gave you a different dose, that one counts: write it in the notes.</p>
+    ${groups.map(card).join("") || '<div class="card empty">No medicines yet. They appear here when you log a fever with a medicine, a treatment or a kit item, or add a leaflet.</div>'}`;
+
+  view.querySelector("#add-leaflet").onclick = () => openForm("leaflets");
+  view.querySelectorAll("[data-add-leaflet]").forEach((b) => b.onclick = () => openForm("leaflets", { name: b.dataset.addLeaflet }));
+  view.querySelectorAll("[data-edit-leaflet]").forEach((b) => b.onclick = () => editRow("leaflets", Number(b.dataset.editLeaflet)));
+  view.querySelectorAll("[data-cima]").forEach((b) => b.onclick = async () => {
+    const key = b.dataset.cima, query = b.dataset.q;
+    cima[key] = { loading: true, query };
+    render();
+    try {
+      const res = await api("GET", `/api/cima/search?name=${encodeURIComponent(query)}`);
+      cima[key] = { ...res, query };
+    } catch (err) {
+      cima[key] = { error: err.message, query };
+    }
+    if (state.view === "leaflets") render();
+  });
+  view.querySelectorAll("[data-cima-save]").forEach((b) => b.onclick = async () => {
+    const key = b.dataset.cimaSave, hit = cima[key].results[Number(b.dataset.i)];
+    const g = groups.find((x) => x.key === key);
+    b.disabled = true;
+    b.textContent = "Downloading...";
+    try {
+      let leaflet = g.leaflets.find((l) => !l.nregistro || l.nregistro === hit.nregistro);
+      if (!leaflet) leaflet = await api("POST", "/api/leaflets", { name: hit.name, nregistro: hit.nregistro, source_url: hit.leaflet_html || "" });
+      await api("POST", `/api/leaflets/${leaflet.id}/cima`, { nregistro: hit.nregistro });
+      delete cima[key];
+      await loadAll();
+      render();
+    } catch (err) {
+      cima[key] = { ...cima[key], error: err.message };
+      render();
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Generic form dialog (with attachments: file picker, phone camera or pasted screenshot)
 // ---------------------------------------------------------------------------
 const EVENT_CATEGORIES = [
@@ -1746,6 +1875,14 @@ const FORMS = {
     ["number", "Number", "text"], ["issued_on", "Issued on", "date"], ["expiry_date", "Expiry date", "date"],
     ["issuer", "Issued by", "text"], ["notes", "Notes", "textarea"],
   ] },
+  leaflets: { title: "Leaflet", fields: [
+    ["name", "Medicine (as on the box, e.g. Apiretal 100 mg/ml)", "text", { required: true, list: "med-list" }],
+    ["active_ingredient", "Active ingredient (e.g. paracetamol)", "text", { list: "ingredient-list" }],
+    ["dosing", "Doses at a glance (copy the leaflet's table: weight/age -> dose, interval, maximum per day)", "textarea"],
+    ["notes", "Notes (paediatrician's own dose, what it is for...)", "textarea"],
+    ["nregistro", "CIMA registration number (filled in when downloaded from CIMA)", "text"],
+    ["source_url", "Link to the official leaflet", "url"],
+  ] },
   reminders: { title: "Reminder", fields: [
     ["title", "What", "text", { required: true }],
     ["child_id", "For", "child_optional"],
@@ -1756,7 +1893,7 @@ const FORMS = {
     ["text", "Details", "textarea"],
   ] },
 };
-const ATTACHABLE = new Set(["measurements", "fever_readings", "vaccines", "notes", "medicines", "reminders", "treatments", "foods", "documents"]);
+const ATTACHABLE = new Set(["measurements", "fever_readings", "vaccines", "notes", "medicines", "reminders", "treatments", "foods", "documents", "leaflets"]);
 // Fields that hold a date the child must already have been born on (also checked by the server).
 const BIRTH_BOUND_FIELDS = { measurements: ["date"], fever_readings: ["date"], vaccines: ["date"], notes: ["date", "end_date"], foods: ["date"], treatments: ["start_date"], treatment_doses: ["date"] };
 
@@ -1809,7 +1946,7 @@ function openForm(resource, values = {}, rowId = null) {
   if (resource === "reminders" && !defaults.repeat) defaults.repeat = "none";
   if (resource === "medicines" && !defaults.category) defaults.category = "medicine";
   if (resource === "medicines" && defaults.kit_id == null) defaults.kit_id = state.medKit ?? state.data.kits[0]?.id;
-  if (!["children", "medicines", "reminders", "documents", "treatment_doses", "kits"].includes(resource) && defaults.child_id == null) {
+  if (!["children", "medicines", "reminders", "documents", "treatment_doses", "kits", "leaflets"].includes(resource) && defaults.child_id == null) {
     defaults.child_id = state.childId ?? state.data.children[0]?.id;
   }
   if (resource === "vaccines" && !defaults.status) defaults.status = defaults.date > isoDate(new Date()) ? "scheduled" : "given";
@@ -1854,9 +1991,9 @@ function openForm(resource, values = {}, rowId = null) {
       <div class="row"><label class="btn">📷 Photo or file<input type="file" id="att-input" accept="image/*,application/pdf" multiple hidden></label>
       <span class="muted" style="font-size:12px">or paste a screenshot here (Ctrl+V / long-press → Paste)</span></div></div>` : "";
   document.getElementById("dialog-fields").innerHTML = html + attachBox +
-    datalist("med-list", state.data.fever_readings.map((r) => r.medication).concat(state.data.medicines.filter((m) => m.category !== "supply").map((m) => m.name))) +
+    datalist("med-list", state.data.fever_readings.map((r) => r.medication).concat(state.data.treatments.map((t) => t.medicine), state.data.medicines.filter((m) => m.category !== "supply").map((m) => m.name))) +
     datalist("vaccine-list", state.data.vaccines.map((r) => r.vaccine).concat(state.ref ? state.ref.spain_schedule.items.map((i) => i.vaccine) : [])) +
-    datalist("ingredient-list", state.data.medicines.map((m) => m.active_ingredient)) +
+    datalist("ingredient-list", state.data.medicines.map((m) => m.active_ingredient).concat(state.data.leaflets.map((l) => l.active_ingredient))) +
     datalist("location-list", state.data.medicines.map((m) => m.location)) +
     datalist("food-list", state.data.foods.map((f) => f.food));
   const errEl = document.getElementById("dialog-error");
@@ -1986,7 +2123,8 @@ function openForm(resource, values = {}, rowId = null) {
       }
       changed = false;
       dlg.close();
-      if (saved.date) state.selectedDate = saved.date;
+      const shownOn = calendarDateOf(resource, saved);
+      if (shownOn) { state.selectedDate = shownOn; state.month = firstOfMonth(parseDate(shownOn)); }
       await loadAll();
       render();
     } catch (err) {
@@ -1994,6 +2132,14 @@ function openForm(resource, values = {}, rowId = null) {
     }
   };
   dlg.showModal();
+}
+
+// Date on which a saved record appears in the calendar, so the calendar can jump to it.
+function calendarDateOf(resource, row) {
+  if (resource === "treatments") return row.start_date;
+  if (resource === "reminders") return row.due_date || row.show_from;
+  if (resource === "medicines") return null;      // only its expiry shows, jumping there would be confusing
+  return ["measurements", "fever_readings", "vaccines", "notes", "foods", "treatment_doses"].includes(resource) ? row.date : null;
 }
 
 function editRow(resource, id) {

@@ -162,3 +162,9 @@ details.card[open] > summary h3::before { content: "▾ "; }
 #subtabs button { background: none; border: 1px solid transparent; border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 14px; color: var(--muted); white-space: nowrap; }
 #subtabs button.active { background: var(--card); border-color: var(--line); color: var(--ink); font-weight: 600; }
 @media print { body > #subtabs { display: none !important; } }
+
+/* Leaflets */
+.leaflet { border-left: 3px solid var(--accent); padding: 6px 10px; margin: 10px 0; background: #fafaf7; border-radius: 0 6px 6px 0; }
+.leaflet .dosing { white-space: pre-wrap; font-size: 14px; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin: 6px 0; }
+.leaflet-img { max-height: 160px; max-width: 100%; border: 1px solid var(--line); border-radius: 6px; }
+a.btn { text-decoration: none; color: inherit; display: inline-block; }

@@ -1,6 +1,9 @@
 """Kids Health Log - minimal self-contained server (Python standard library + SQLite).
 
-No outbound network calls. All data lives in DATA_DIR: kids.db (SQLite) and attachments/.
+All data lives in DATA_DIR: kids.db (SQLite) and attachments/.
+The only outbound call is the optional medicine-leaflet lookup on cima.aemps.es (Spanish medicines
+agency). It runs only when the user presses "Find in CIMA" and can be switched off in
+config/settings.json ("leaflets" > "cima_lookup": false).
 """
 import base64
 import csv
@@ -13,9 +16,11 @@ import re
 import shutil
 import sqlite3
 import sys
+import urllib.error
+import urllib.request
 from datetime import date, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlencode, urlparse
 
 DATA_DIR = os.environ.get("DATA_DIR", os.path.join(os.path.dirname(__file__), "..", "data"))
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
@@ -24,7 +29,7 @@ CONFIG_DIR = os.environ.get("CONFIG_DIR", os.path.join(os.path.dirname(__file__)
 APP_USER = os.environ.get("APP_USER", "family")
 APP_PASSWORD = os.environ.get("APP_PASSWORD", "")
 PORT = int(os.environ.get("PORT", "8080"))
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024
 ATTACHMENT_TYPES = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp",
                     "image/gif": ".gif", "application/pdf": ".pdf"}
@@ -134,6 +139,14 @@ RESOURCES = {
         },
         "order": "expiry_date IS NULL, expiry_date, id",
     },
+    # Medicine leaflets (package inserts): a dose summary plus the leaflet PDF or photos as attachments.
+    "leaflets": {
+        "fields": {
+            "name": ("text", True), "active_ingredient": ("text", False), "nregistro": ("text", False),
+            "dosing": ("text", False), "notes": ("text", False), "source_url": ("text", False),
+        },
+        "order": "name COLLATE NOCASE, id",
+    },
     # Automatic alerts (expired medicine, vaccine due...) hidden by the user until a date.
     "dismissals": {
         "fields": {"key": ("text", True), "until": ("date", True)},
@@ -141,8 +154,9 @@ RESOURCES = {
     },
 }
 DATED_RESOURCES = ["measurements", "fever_readings", "vaccines", "notes", "foods"]
+# Resources that can hold attachments (photos, PDFs).
 CHILD_RESOURCES = ["measurements", "fever_readings", "vaccines", "notes", "medicines", "reminders",
-                   "treatments", "foods", "documents"]
+                   "treatments", "foods", "documents", "leaflets"]
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
@@ -187,6 +201,9 @@ CREATE TABLE IF NOT EXISTS foods (
 CREATE TABLE IF NOT EXISTS documents (
     id INTEGER PRIMARY KEY, child_id INTEGER REFERENCES children(id) ON DELETE SET NULL,
     doc_type TEXT NOT NULL, holder TEXT, number TEXT, issued_on TEXT, expiry_date TEXT, issuer TEXT, notes TEXT);
+CREATE TABLE IF NOT EXISTS leaflets (
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL, active_ingredient TEXT, nregistro TEXT,
+    dosing TEXT, notes TEXT, source_url TEXT);
 CREATE TABLE IF NOT EXISTS dismissals (id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, until TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS attachments (
     id INTEGER PRIMARY KEY, resource TEXT NOT NULL, row_id INTEGER NOT NULL, filename TEXT NOT NULL,
@@ -518,6 +535,93 @@ def cleanup_orphan_attachments(conn):
     return removed
 
 
+# ---- medicine leaflets from CIMA (cima.aemps.es), only on user request -----------------------
+CIMA_HOST = "cima.aemps.es"
+CIMA_API = f"https://{CIMA_HOST}/cima/rest/"
+CIMA_TIMEOUT_S = 20
+CIMA_LEAFLET_DOC_TYPE = 2          # in CIMA "docs": 1 = summary of product characteristics, 2 = package leaflet
+NREGISTRO_RE = re.compile(r"^[0-9A-Za-z][0-9A-Za-z/\-]{0,29}$")   # letters, digits, "/" and "-"; no dots
+
+
+class CimaUnavailable(Exception):
+    pass
+
+
+class _SameHostRedirect(urllib.request.HTTPRedirectHandler):
+    """Follow redirects only inside cima.aemps.es over HTTPS."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        check_cima_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def check_cima_url(url):
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.hostname != CIMA_HOST:
+        raise ValidationError(f"Refusing to download from outside {CIMA_HOST}: {url}")
+
+
+def cima_enabled():
+    settings = load_config()["config"].get("settings") or {}
+    return bool((settings.get("leaflets") or {}).get("cima_lookup", True))
+
+
+def cima_get(url, limit):
+    """GET a CIMA URL and return the body. Raises CimaUnavailable on any network problem."""
+    check_cima_url(url)
+    opener = urllib.request.build_opener(_SameHostRedirect)
+    req = urllib.request.Request(url, headers={"User-Agent": "kids-health-log", "Accept": "*/*"})
+    try:
+        with opener.open(req, timeout=CIMA_TIMEOUT_S) as resp:
+            body = resp.read(limit + 1)
+    except ValidationError:
+        raise
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        raise CimaUnavailable(f"Could not reach {CIMA_HOST} ({exc}). Check the internet connection, "
+                              "or download the leaflet yourself and attach it.") from exc
+    if len(body) > limit:
+        raise ValidationError(f"The file from {CIMA_HOST} is larger than {limit // (1024 * 1024)} MB")
+    return body
+
+
+def cima_summary(item):
+    """Keep only what the app shows from one CIMA medicine record."""
+    leaflet = next((d for d in item.get("docs") or [] if d.get("tipo") == CIMA_LEAFLET_DOC_TYPE), {})
+    return {"nregistro": str(item.get("nregistro", "")), "name": item.get("nombre", ""),
+            "holder": item.get("labtitular", ""), "marketed": bool(item.get("comerc")),
+            "leaflet_pdf": leaflet.get("url"), "leaflet_html": leaflet.get("urlHtml")}
+
+
+def cima_search(name):
+    name = (name or "").strip()
+    if len(name) < 3:
+        raise ValidationError("Type at least 3 letters of the medicine name")
+    body = cima_get(CIMA_API + "medicamentos?" + urlencode({"nombre": name}), 5 * 1024 * 1024)
+    try:
+        results = json.loads(body).get("resultados") or []
+    except (json.JSONDecodeError, AttributeError) as exc:
+        raise CimaUnavailable(f"Unexpected answer from {CIMA_HOST}") from exc
+    found = [cima_summary(r) for r in results[:50]]
+    found.sort(key=lambda r: (not r["marketed"], r["name"]))
+    return {"query": name, "total": len(results), "results": found}
+
+
+def cima_leaflet_pdf(nregistro):
+    """Return (summary, pdf_bytes) for one CIMA registration number."""
+    if not NREGISTRO_RE.match(nregistro or ""):
+        raise ValidationError("Invalid CIMA registration number")
+    body = cima_get(CIMA_API + "medicamento?" + urlencode({"nregistro": nregistro}), 5 * 1024 * 1024)
+    try:
+        summary = cima_summary(json.loads(body))
+    except (json.JSONDecodeError, AttributeError) as exc:
+        raise CimaUnavailable(f"Unexpected answer from {CIMA_HOST}") from exc
+    if not summary["leaflet_pdf"]:
+        raise ValidationError("CIMA has no leaflet PDF for this medicine")
+    pdf = cima_get(summary["leaflet_pdf"], MAX_ATTACHMENT_BYTES)
+    if not pdf.startswith(b"%PDF"):
+        raise CimaUnavailable(f"{CIMA_HOST} did not return a PDF")
+    return summary, pdf
+
+
 # ---- backup --------------------------------------------------------------------------------
 def export_all(conn, include_files=True):
     data = {"app": "kids-health-log", "schema_version": SCHEMA_VERSION,
@@ -691,6 +795,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, load_config())
         if parts and parts[0] == "attachments":
             return self.handle_attachments(method, parts[1:], query)
+        if parts == ["cima", "search"] and method == "GET":
+            if not cima_enabled():
+                raise ValidationError("CIMA lookup is switched off in config/settings.json")
+            try:
+                return self.send_json(200, cima_search(query.get("name", [""])[0]))
+            except CimaUnavailable as exc:
+                return self.send_json(502, {"error": str(exc)})
+        if len(parts) == 3 and parts[0] == "leaflets" and parts[2] == "cima" and method == "POST":
+            return self.leaflet_from_cima(int(parts[1]))
         if parts == ["export"] and method == "GET":
             with connect() as conn:
                 data = export_all(conn)
@@ -725,6 +838,37 @@ class Handler(BaseHTTPRequestHandler):
 
         result = self.resource_request(method, resource, row_id, query)
         return self.send_json(*result)   # sent only after the transaction is committed
+
+    def leaflet_from_cima(self, leaflet_id):
+        """Download the official leaflet PDF from CIMA and attach it to a leaflet record."""
+        if not cima_enabled():
+            raise ValidationError("CIMA lookup is switched off in config/settings.json")
+        nregistro = str(self.read_json().get("nregistro", "")).strip()
+        conn = connect()
+        try:
+            exists = conn.execute("SELECT 1 FROM leaflets WHERE id = ?", (leaflet_id,)).fetchone()
+        finally:
+            conn.close()
+        if not exists:
+            return self.send_json(404, {"error": "Not found"})
+        try:
+            summary, pdf = cima_leaflet_pdf(nregistro)   # network call made outside any transaction
+        except CimaUnavailable as exc:
+            return self.send_json(502, {"error": str(exc)})
+        conn = connect()
+        try:
+            with conn:
+                if not conn.execute("SELECT 1 FROM leaflets WHERE id = ?", (leaflet_id,)).fetchone():
+                    return self.send_json(404, {"error": "Not found"})
+                att = save_attachment(conn, "leaflets", leaflet_id, f"Leaflet {summary['name'][:80].replace('/', '-')} {nregistro.replace('/', '-')}.pdf",
+                                      "application/pdf", pdf)
+                conn.execute("UPDATE leaflets SET nregistro = COALESCE(NULLIF(nregistro, ''), ?), "
+                             "source_url = COALESCE(NULLIF(source_url, ''), ?) WHERE id = ?",
+                             (nregistro, summary["leaflet_html"] or summary["leaflet_pdf"], leaflet_id))
+                leaflet = dict(conn.execute("SELECT * FROM leaflets WHERE id = ?", (leaflet_id,)).fetchone())
+        finally:
+            conn.close()
+        return self.send_json(201, {"attachment": att, "leaflet": leaflet, "cima": summary})
 
     def resource_request(self, method, resource, row_id, query):
         conn = connect()

@@ -1,0 +1,6 @@
+# Keep LF line endings in the repository and in the working copy on every OS
+# (shell scripts break with CRLF; Python, JS and JSON work with LF everywhere).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary
