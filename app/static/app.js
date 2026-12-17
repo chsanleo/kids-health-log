@@ -2108,7 +2108,7 @@ function openForm(resource, values = {}, rowId = null) {
       input = `<select name="${name}" required>${state.data.kits.map((k) =>
         `<option value="${k.id}" ${k.id === Number(v) ? "selected" : ""}>${esc(k.name)}</option>`).join("")}</select>`;
     } else if (type === "time") {
-      input = `<input type="text" name="${name}" value="${esc(v)}" ${req} inputmode="numeric" autocomplete="off" placeholder="HH:MM (e.g. 21 = 21:00)" class="time-input">`;
+      input = `<input type="time" name="${name}" value="${esc(v)}" ${req} class="time-input">`;
     } else if (type === "remind_again") {
       input = `<select name="${name}"><option value="">No</option><option value="6">In 6 months</option><option value="12">In 12 months</option></select>`;
     } else if (type === "treatment") {
@@ -2141,10 +2141,20 @@ function openForm(resource, values = {}, rowId = null) {
   const errEl = document.getElementById("dialog-error");
   errEl.textContent = "";
   const formEl = document.getElementById("dialog-form");
-  formEl.querySelectorAll(".time-input").forEach((inp) => inp.addEventListener("blur", () => {
-    const t = normalizeTime(inp.value);
-    if (t) inp.value = t;
-  }));
+  // Browser time picker. An empty field gets 00:00 when entered, so typing only the hour gives HH:00;
+  // leaving it without typing anything empties it again.
+  formEl.querySelectorAll(".time-input").forEach((inp) => {
+    let prefilled = false, typed = false;
+    inp.addEventListener("focus", () => {
+      if (inp.value === "" && !inp.validity.badInput) { inp.value = "00:00"; prefilled = true; typed = false; }
+    });
+    inp.addEventListener("keydown", (ev) => { if (/^[0-9]$/.test(ev.key) || ["ArrowUp", "ArrowDown", "Backspace", "Delete"].includes(ev.key)) typed = true; });
+    inp.addEventListener("change", () => { typed = true; });   // value picked with the clock button
+    inp.addEventListener("blur", () => {
+      if (prefilled && !typed) inp.value = "";
+      prefilled = false;
+    });
+  });
   const birthFields = BIRTH_BOUND_FIELDS[resource] || [];
   const applyBirthMin = () => {
     let childId = formEl.elements.child_id ? Number(formEl.elements.child_id.value) : null;
@@ -2247,7 +2257,7 @@ function openForm(resource, values = {}, rowId = null) {
       if (type === "time") {
         if (raw.trim() === "") { body[name] = ""; continue; }
         const t = normalizeTime(raw);
-        if (!t) { errEl.textContent = `Time "${raw}" not understood: write it as 21, 21:30 or 2130.`; return; }
+        if (!t) { errEl.textContent = `Time "${raw}" not understood.`; return; }
         body[name] = t;
         form.elements[name].value = t;
         continue;

@@ -209,8 +209,9 @@ the page is open. These alerts appear inside the app; it does not send phone not
 - Records cannot be dated before the child's birth date (measurements on the birth day are
   fine). The date picker stops at the birth date, and the server refuses earlier dates. Changing
   a child's birth date to after existing records is refused too.
-- Times can be typed loosely: `21` → 21:00, `9` → 09:00, `2130` → 21:30, `9:5` → 09:05,
-  `21.30` → 21:30. The field shows the result when you leave it.
+- Times use the browser's own time field (`--:--`). An empty time field shows `00:00` when you
+  click it, so typing only the hour is enough: `21` gives 21:00. Leaving it without typing
+  anything empties it again.
 
 ### Photos, screenshots, PDFs
 In any form: **📷 Photo or file** (camera on a phone), drag files from the computer onto the
