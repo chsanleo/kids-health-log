@@ -174,6 +174,12 @@ medicine (*Apiretal* and *Apiretal 100 mg/ml*). Medicines without a leaflet come
 Children's doses usually depend on weight. If the paediatrician gave you a different dose, that
 one counts: write it in **Notes**.
 
+- **Drag a photo or PDF onto a card** to attach it to that medicine's leaflet (created if it
+  does not exist yet).
+- **✎ Rename** next to a name fixes a typo everywhere at once: every fever reading, treatment,
+  kit item and leaflet written with exactly that name. Other spellings (*Apiretal 100 mg/ml*)
+  keep theirs; rename them too if needed.
+
 **Find in CIMA** is the only part of the app that goes online, and only when you press it. To
 turn it off, set `"leaflets": {"cima_lookup": false}` in `config/settings.json`.
 
@@ -199,9 +205,13 @@ the page is open. These alerts appear inside the app; it does not send phone not
   `21.30` → 21:30. The field shows the result when you leave it.
 
 ### Photos, screenshots, PDFs
-In any form: **📷 Photo or file** (camera on a phone), or copy a screenshot and press **Ctrl+V**
-(Cmd+V on Mac) with the form open. Large photos are reduced automatically. 📎 in tables shows
-how many attachments a record has.
+In any form: **📷 Photo or file** (camera on a phone), drag files from the computer onto the
+open form, or copy a screenshot and press **Ctrl+V** (Cmd+V on Mac). Large photos are reduced
+automatically. 📎 in tables shows how many attachments a record has.
+
+Clicking a photo or PDF opens it in a viewer over the page: **‹ ›** or the arrow keys go
+through the other files of the same record, **Esc** or a click outside closes it, and **Open in
+new tab** (or Ctrl+click) opens it in its own tab.
 
 ### PDF report
 **Report** opens a window with everything ticked: choose child and period, untick sections,
@@ -390,6 +400,7 @@ kids-health-log/
 | `GET/POST /api/attachments?resource=&row_id=` | List or upload (raw body, `Content-Type`, `X-Filename`; PNG, JPEG, WEBP, GIF or PDF, max 15 MB). |
 | `GET /api/attachments/<id>/file` · `DELETE /api/attachments/<id>` | Download or delete a file. |
 | `GET /api/cima/search?name=` | Search CIMA by name (at least 3 letters). Returns `results` with `nregistro`, `name`, `holder`, `marketed`, `leaflet_pdf`, `leaflet_html`; 502 if CIMA cannot be reached. |
+| `POST /api/rename_medicine` | Body `{"from": "...", "to": "..."}`: replaces that exact medicine name in fever readings, treatments, kit items and leaflets; returns the counts per table. |
 | `POST /api/leaflets/<id>/cima` | Body `{"nregistro": "..."}`: downloads that medicine's leaflet PDF from CIMA and attaches it to the leaflet. |
 | `GET /api/config` | Merged configuration, file list and errors. |
 | `GET /api/export` · `POST /api/import` | Full backup with photos / restore (**replaces all data**). |

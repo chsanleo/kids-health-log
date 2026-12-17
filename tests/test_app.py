@@ -450,6 +450,23 @@ check("deleting a leaflet deletes its files", s == 200 and atts == [], atts)
 server.urllib.request.build_opener = real_build_opener
 
 
+# rename a medicine everywhere
+s, kid = call("POST", "/api/children", {"name": "Rena", "sex": "female", "birth_date": "2024-01-01"})
+call("POST", "/api/fever_readings", {"child_id": kid["id"], "date": "2026-12-10", "time": "08:00", "medication": "Apirofreno", "dose": "4 ml"})
+call("POST", "/api/fever_readings", {"child_id": kid["id"], "date": "2026-12-11", "time": "09:00", "medication": "Apirofreno ", "dose": "4 ml"})
+call("POST", "/api/medicines", {"name": "Apirofreno", "category": "medicine"})
+call("POST", "/api/leaflets", {"name": "Apirofreno"})
+call("POST", "/api/fever_readings", {"child_id": kid["id"], "date": "2026-12-12", "time": "10:00", "medication": "Apirofreno 40 mg/ml", "dose": "4 ml"})
+s, rn = call("POST", "/api/rename_medicine", {"from": "Apirofreno", "to": "Apirofeno"})
+check("rename fixes the name in fevers, kits and leaflets", s == 200 and rn["updated"] == {"fever_readings": 2, "treatments": 0, "medicines": 1, "leaflets": 1}, rn)
+s, fv = call("GET", f"/api/fever_readings?child_id={kid['id']}")
+names = sorted(r["medication"] for r in fv if r["medication"] and r["medication"].startswith("Apiro"))
+check("rename touches exact name only (other variants kept)", names == ["Apirofeno", "Apirofeno", "Apirofreno 40 mg/ml"], names)
+s, e = call("POST", "/api/rename_medicine", {"from": "Nothing", "to": "X"})
+check("rename of an unknown name is refused", s == 400, e)
+s, e = call("POST", "/api/rename_medicine", {"from": "Apirofeno", "to": ""})
+check("rename to an empty name is refused", s == 400, e)
+
 # basic auth
 server.APP_PASSWORD = "secret"
 s, _ = call("GET", "/api/children")

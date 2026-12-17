@@ -535,6 +535,30 @@ def cleanup_orphan_attachments(conn):
     return removed
 
 
+# ---- rename a medicine everywhere (fix a typo once) --------------------------------------------
+MEDICINE_NAME_COLUMNS = (("fever_readings", "medication"), ("treatments", "medicine"),
+                         ("medicines", "name"), ("leaflets", "name"))
+
+
+def rename_medicine(conn, payload):
+    """Replace one exact medicine name by another in every table that stores it. Returns counts."""
+    if not isinstance(payload, dict):
+        raise ValidationError("Body must be a JSON object")
+    old = str(payload.get("from") or "").strip()
+    new = str(payload.get("to") or "").strip()[:4000]
+    if not old or not new:
+        raise ValidationError("Both the current name and the new name are needed")
+    if old == new:
+        raise ValidationError("The new name is the same as the current one")
+    counts = {}
+    for table, column in MEDICINE_NAME_COLUMNS:
+        cur = conn.execute(f"UPDATE {table} SET {column} = ? WHERE TRIM({column}) = ?", (new, old))
+        counts[table] = cur.rowcount
+    if not any(counts.values()):
+        raise ValidationError(f"No record uses the name {old!r}")
+    return {"from": old, "to": new, "updated": counts}
+
+
 # ---- medicine leaflets from CIMA (cima.aemps.es), only on user request -----------------------
 CIMA_HOST = "cima.aemps.es"
 CIMA_API = f"https://{CIMA_HOST}/cima/rest/"
@@ -795,6 +819,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, load_config())
         if parts and parts[0] == "attachments":
             return self.handle_attachments(method, parts[1:], query)
+        if parts == ["rename_medicine"] and method == "POST":
+            payload = self.read_json()
+            conn = connect()
+            try:
+                with conn:
+                    result = rename_medicine(conn, payload)
+            finally:
+                conn.close()
+            return self.send_json(200, result)   # sent after the commit
         if parts == ["cima", "search"] and method == "GET":
             if not cima_enabled():
                 raise ValidationError("CIMA lookup is switched off in config/settings.json")

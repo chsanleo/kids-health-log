@@ -1714,8 +1714,8 @@ function renderLeaflets(view) {
         ${l.notes ? `<p style="font-size:13px">${esc(l.notes)}</p>` : ""}
         <div class="row" style="gap:8px;flex-wrap:wrap">${attachmentsHtml(l) || '<span class="muted" style="font-size:13px">No leaflet file yet.</span>'}</div>
       </div>`).join("");
-    return `<div class="card">
-      <div class="row"><h3 style="margin:0">${esc([...g.names].join(" · "))}</h3><span class="spacer"></span>
+    return `<div class="card drop-zone" data-drop="${esc(g.key)}">
+      <div class="row"><h3 style="margin:0">${[...g.names].map((n) => `${esc(n)} <button class="link-btn" title="Fix this name everywhere" data-rename="${esc(n)}">✎ Rename</button>`).join(" · ")}</h3><span class="spacer"></span>
         ${g.leaflets.length ? '<span class="badge ok">leaflet saved</span>' : '<span class="badge warn">no leaflet</span>'}</div>
       ${facts.length ? `<p class="muted" style="font-size:13px;margin:4px 0">${esc(facts.join(" · "))}</p>` : ""}
       ${body}
@@ -1729,13 +1729,38 @@ function renderLeaflets(view) {
   view.innerHTML = `<div class="row" style="margin-bottom:12px"><h2 style="margin:0">Leaflets</h2><span class="spacer"></span>
       <button class="btn primary" id="add-leaflet">+ Leaflet</button></div>
     <p class="muted">Every medicine you have used in fevers or treatments, or keep in a kit, with its dose table and the official leaflet,
-      in case the paper one gets lost. ${missing ? `<b>${missing}</b> without a leaflet yet.` : ""}
+      in case the paper one gets lost. Drop a photo or PDF of a leaflet on a card to attach it. ${missing ? `<b>${missing}</b> without a leaflet yet.` : ""}
       ${online ? "“Find in CIMA” looks the medicine up on cima.aemps.es (Spanish medicines agency) and saves the official leaflet PDF here; it is the only button that goes online." :
         `CIMA lookup is off (config/settings.json). You can still open <a href="https://cima.aemps.es/cima/publico/home.html" target="_blank" rel="noopener noreferrer">CIMA</a>, download the leaflet and attach it.`}</p>
     <p class="muted" style="font-size:13px">Children's doses usually depend on weight. When the paediatrician gave you a different dose, that one counts: write it in the notes.</p>
     ${groups.map(card).join("") || '<div class="card empty">No medicines yet. They appear here when you log a fever with a medicine, a treatment or a kit item, or add a leaflet.</div>'}`;
 
   view.querySelector("#add-leaflet").onclick = () => openForm("leaflets");
+  view.querySelectorAll("[data-rename]").forEach((b) => b.onclick = async () => {
+    const from = b.dataset.rename;
+    const to = (prompt(`Correct name for “${from}”.\nIt changes in every fever reading, treatment, kit item and leaflet that uses it.`, from) || "").trim();
+    if (!to || to === from) return;
+    try {
+      const res = await api("POST", "/api/rename_medicine", { from, to });
+      const u = res.updated;
+      alertBox(`“${from}” → “${to}”: ${u.fever_readings} fever reading(s), ${u.treatments} treatment(s), ${u.medicines} kit item(s), ${u.leaflets} leaflet(s).`);
+      await loadAll();
+      render();
+    } catch (err) {
+      alertBox(err.message, true);
+    }
+  });
+  view.querySelectorAll("[data-drop]").forEach((cardEl) => enableDrop(cardEl, async (files) => {
+    const g = groups.find((x) => x.key === cardEl.dataset.drop);
+    try {
+      const leaflet = g.leaflets[0] || await api("POST", "/api/leaflets", { name: shortest(g) });
+      for (const f of files) await uploadAttachment("leaflets", leaflet.id, await prepareFile(f));
+      await loadAll();
+      render();
+    } catch (err) {
+      alertBox(err.message, true);
+    }
+  }));
   view.querySelectorAll("[data-add-leaflet]").forEach((b) => b.onclick = () => openForm("leaflets", { name: b.dataset.addLeaflet }));
   view.querySelectorAll("[data-edit-leaflet]").forEach((b) => b.onclick = () => editRow("leaflets", Number(b.dataset.editLeaflet)));
   view.querySelectorAll("[data-cima]").forEach((b) => b.onclick = async () => {
@@ -1911,6 +1936,92 @@ function clipBadge(resource, rowId) {
 }
 
 // Downscale large photos so a phone picture does not take 10 MB; screenshots stay as they are.
+// ---------------------------------------------------------------------------
+// Photo / PDF viewer: attachments open in a pop-up over the page, not in a new tab.
+// Left/right arrows go through the other files next to the one clicked; Esc closes.
+// ---------------------------------------------------------------------------
+const ATTACHMENT_LINK = 'a[href^="/api/attachments/"], a[href^="blob:"]';
+
+function viewerDialog() {
+  let dlg = document.getElementById("viewer");
+  if (dlg) return dlg;
+  dlg = document.createElement("dialog");
+  dlg.id = "viewer";
+  dlg.innerHTML = `<div class="viewer-bar"><span id="viewer-name"></span><span class="spacer"></span>
+      <button type="button" class="btn" id="viewer-prev" title="Previous (←)">‹</button>
+      <button type="button" class="btn" id="viewer-next" title="Next (→)">›</button>
+      <a class="btn" id="viewer-tab" target="_blank" rel="noopener">Open in new tab</a>
+      <button type="button" class="btn" id="viewer-close" title="Close (Esc)">✕</button></div>
+    <div id="viewer-body"></div>`;
+  document.body.appendChild(dlg);
+  dlg.querySelector("#viewer-close").onclick = () => dlg.close();
+  dlg.addEventListener("click", (ev) => { if (ev.target === dlg) dlg.close(); });   // click outside the picture
+  dlg.addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowLeft") { ev.preventDefault(); dlg.querySelector("#viewer-prev").click(); }
+    if (ev.key === "ArrowRight") { ev.preventDefault(); dlg.querySelector("#viewer-next").click(); }
+  });
+  return dlg;
+}
+
+function openViewer(links, index) {
+  const dlg = viewerDialog();
+  const show = (i) => {
+    const a = links[i];
+    const isImage = !!a.querySelector("img");
+    const name = a.querySelector("img")?.alt || a.textContent.replace("📄", "").replace(/^PDF/, "").trim() || "file";
+    dlg.querySelector("#viewer-name").textContent = links.length > 1 ? `${name} (${i + 1}/${links.length})` : name;
+    dlg.querySelector("#viewer-body").innerHTML = isImage
+      ? `<img src="${esc(a.href)}" alt="${esc(name)}">`
+      : `<iframe src="${esc(a.href)}" title="${esc(name)}"></iframe>`;
+    dlg.querySelector("#viewer-tab").href = a.href;
+    dlg.querySelector("#viewer-prev").style.display = links.length > 1 ? "" : "none";
+    dlg.querySelector("#viewer-next").style.display = links.length > 1 ? "" : "none";
+    dlg.querySelector("#viewer-prev").onclick = () => show((i - 1 + links.length) % links.length);
+    dlg.querySelector("#viewer-next").onclick = () => show((i + 1) % links.length);
+  };
+  show(index);
+  if (!dlg.open) dlg.showModal();
+}
+
+document.addEventListener("click", (ev) => {
+  const link = ev.target.closest(ATTACHMENT_LINK);
+  if (!link || link.id === "viewer-tab" || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;   // Ctrl+click still opens a tab
+  ev.preventDefault();
+  const group = link.closest(".thumbs, .leaflet, .day-item, .card, dialog") || document.body;
+  const links = [...group.querySelectorAll(ATTACHMENT_LINK)].filter((a) => a.id !== "viewer-tab");
+  openViewer(links, Math.max(0, links.indexOf(link)));
+});
+
+// Drag and drop of images and PDFs onto an element. onFiles = null switches it off.
+function enableDrop(el, onFiles) {
+  const accepts = (ev) => onFiles && [...(ev.dataTransfer?.types || [])].includes("Files");
+  el.ondragover = (ev) => { if (!accepts(ev)) return; ev.preventDefault(); ev.dataTransfer.dropEffect = "copy"; el.classList.add("drag-over"); };
+  el.ondragleave = (ev) => { if (!el.contains(ev.relatedTarget)) el.classList.remove("drag-over"); };
+  el.ondrop = (ev) => {
+    el.classList.remove("drag-over");
+    if (!accepts(ev)) return;
+    ev.preventDefault();
+    const files = [...ev.dataTransfer.files].filter((f) => f.type.startsWith("image/") || f.type === "application/pdf");
+    if (files.length) onFiles(files);
+    else alertBox("Only images and PDF files can be attached.", true);
+  };
+}
+
+// Short message at the top of the page (no browser pop-up).
+function alertBox(text, isError = false) {
+  let box = document.getElementById("flash");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "flash";
+    document.body.appendChild(box);
+  }
+  box.textContent = text;
+  box.className = isError ? "error" : "";
+  box.style.display = "block";
+  clearTimeout(alertBox.timer);
+  alertBox.timer = setTimeout(() => { box.style.display = "none"; }, 6000);
+}
+
 async function prepareFile(file) {
   if (!file.type.startsWith("image/") || file.type === "image/gif") return { blob: file, name: file.name || "file" };
   let bitmap;
@@ -1989,7 +2100,7 @@ function openForm(resource, values = {}, rowId = null) {
   const attachBox = ATTACHABLE.has(resource) ? `<div class="field"><label>Photos and documents</label>
       <div class="thumbs" id="thumbs"></div>
       <div class="row"><label class="btn">📷 Photo or file<input type="file" id="att-input" accept="image/*,application/pdf" multiple hidden></label>
-      <span class="muted" style="font-size:12px">or paste a screenshot here (Ctrl+V / long-press → Paste)</span></div></div>` : "";
+      <span class="muted" style="font-size:12px">or drag it here, or paste a screenshot (Ctrl+V / long-press → Paste)</span></div></div>` : "";
   document.getElementById("dialog-fields").innerHTML = html + attachBox +
     datalist("med-list", state.data.fever_readings.map((r) => r.medication).concat(state.data.treatments.map((t) => t.medicine), state.data.medicines.filter((m) => m.category !== "supply").map((m) => m.name))) +
     datalist("vaccine-list", state.data.vaccines.map((r) => r.vaccine).concat(state.ref ? state.ref.spain_schedule.items.map((i) => i.vaccine) : [])) +
@@ -2062,6 +2173,7 @@ function openForm(resource, values = {}, rowId = null) {
   };
   const input = document.getElementById("att-input");
   if (input) input.onchange = () => { addFiles([...input.files]); input.value = ""; };
+  enableDrop(dlg, ATTACHABLE.has(resource) ? (files) => addFiles(files) : null);
   dlg.onpaste = ATTACHABLE.has(resource) ? (ev) => {
     const files = [...(ev.clipboardData?.items || [])].filter((it) => it.kind === "file").map((it) => it.getAsFile()).filter(Boolean);
     if (files.length) { ev.preventDefault(); addFiles(files.map((f, i) => f.name && f.name !== "image.png" ? f :
