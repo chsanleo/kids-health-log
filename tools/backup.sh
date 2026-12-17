@@ -1,4 +1,5 @@
 #!/bin/sh
+# Author: chsanleo@gmail.com
 # Download a full JSON backup (records + photos) from a running Kids Health Log
 # and keep only the newest N files.
 #

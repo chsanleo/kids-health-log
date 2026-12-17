@@ -305,3 +305,7 @@ docker compose down
 docker image rm kids-health-log:2.0
 ```
 Then delete the `kids-health-log` folder. **This deletes `data/` and `config/`**: make and keep a backup first.
+
+---
+
+Author: chsanleo@gmail.com

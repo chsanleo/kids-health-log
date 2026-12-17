@@ -1,5 +1,7 @@
 """Kids Health Log - minimal self-contained server (Python standard library + SQLite).
 
+Author: chsanleo@gmail.com
+
 All data lives in DATA_DIR: kids.db (SQLite) and attachments/.
 The only outbound call is the optional medicine-leaflet lookup on cima.aemps.es (Spanish medicines
 agency). It runs only when the user presses "Find in CIMA" and can be switched off in

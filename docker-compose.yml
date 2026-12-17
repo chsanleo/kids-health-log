@@ -1,3 +1,4 @@
+# Kids Health Log. Author: chsanleo@gmail.com
 services:
   kids-health-log:
     build: .

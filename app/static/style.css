@@ -1,3 +1,4 @@
+/* Kids Health Log - styles. Author: chsanleo@gmail.com */
 :root {
   --bg: #f6f5f1; --card: #ffffff; --ink: #1f2a2a; --muted: #6b7575; --line: #e2e0d8;
   --accent: #2f6f5e; --danger: #b2412f; --fever: #d0582c; --vaccine: #3a64b0;
@@ -183,3 +184,8 @@ a.btn { text-decoration: none; color: inherit; display: inline-block; }
 #viewer #viewer-body { flex: 1; display: flex; align-items: center; justify-content: center; background: #222; min-height: 0; }
 #viewer #viewer-body img { max-width: 100%; max-height: 100%; object-fit: contain; }
 #viewer #viewer-body iframe { width: 100%; height: 100%; border: none; background: #fff; }
+/* Links between Kits and Leaflets */
+.leaf-btn { border: none; background: none; cursor: pointer; font-size: 13px; padding: 0 4px; margin-left: 4px; }
+.leaf-btn.none { opacity: .45; }
+.leaf-btn:hover { opacity: 1; }
+.card.focus { outline: 3px solid var(--accent); transition: outline .3s; }

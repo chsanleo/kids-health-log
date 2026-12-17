@@ -1,5 +1,7 @@
 """Build app/static/who_lms.json from the WHO LMS tables shipped in the rcpchgrowth wheel.
 
+Author: chsanleo@gmail.com
+
 The WHO tables themselves are published by the World Health Organization:
   - WHO Child Growth Standards 2006 (0-5 years)
   - WHO Growth Reference 2007 (5-19 years)

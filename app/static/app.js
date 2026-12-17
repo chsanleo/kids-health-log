@@ -1,3 +1,5 @@
+// Kids Health Log - web page logic.
+// Author: chsanleo@gmail.com
 "use strict";
 
 // ---------------------------------------------------------------------------
@@ -947,13 +949,19 @@ function renderMedicines(view) {
   const visible = onlyIssues ? inKit.filter((m) => statuses.get(m.id).level > 0) : inKit;
   const formLabel = (f) => (MEDICINE_FORMS.find((x) => x[0] === f) || ["", ""])[1];
   const today = isoDate(new Date());
+  const leafletKeys = new Set(state.data.leaflets.map((l) => medKey(l.name)));
+  const leafIcon = (m) => {
+    const key = medKey(m.name), has = leafletKeys.has(key);
+    return `<button class="leaf-btn${has ? "" : " none"}" data-leaflet-key="${esc(key)}"
+      title="${has ? "Open its leaflet" : "No leaflet yet: find it in CIMA or add a photo"}">📄${has ? "" : "+"}</button>`;
+  };
 
   const table = (rows, isMed) => `<div class="table-wrap"><table><thead><tr><th>Name</th>${kitSel == null ? "<th>Kit</th>" : ""}
       ${isMed ? "<th>For</th>" : ""}<th class="num">Qty</th><th>Expiry</th>${isMed ? "<th>Opened</th>" : ""}<th>Where</th><th>Status</th></tr></thead><tbody>
     ${rows.map((m) => {
       const st = statuses.get(m.id), c = m.child_id ? childById(m.child_id) : null;
       const detail = isMed ? [m.active_ingredient, m.strength, formLabel(m.form)].filter(Boolean).join(" · ") : "";
-      return `<tr class="click" data-id="${m.id}"><td><b>${esc(m.name)}</b>${clipBadge("medicines", m.id)}${detail ? `<br><span class="muted" style="font-size:12px">${esc(detail)}</span>` : ""}</td>
+      return `<tr class="click" data-id="${m.id}"><td><b>${esc(m.name)}</b>${isMed ? leafIcon(m) : ""}${clipBadge("medicines", m.id)}${detail ? `<br><span class="muted" style="font-size:12px">${esc(detail)}</span>` : ""}</td>
         ${kitSel == null ? `<td>${esc(kitName(m.kit_id))}</td>` : ""}
         ${isMed ? `<td>${c ? `<span class="dot" style="background:${esc(childColor(c))}"></span> ${esc(c.name)}` : '<span class="muted">family</span>'}</td>` : ""}
         <td class="num">${m.quantity != null ? fmtNum(m.quantity, m.quantity % 1 ? 1 : 0) : ""} ${esc(m.unit || "")}</td>
@@ -1003,6 +1011,11 @@ function renderMedicines(view) {
   if (ek) ek.onclick = () => editRow("kits", kitSel);
   view.querySelector("#only-issues").onchange = (e) => { state.medIssues = e.target.checked; render(); };
   view.querySelectorAll("tr.click").forEach((tr) => tr.addEventListener("click", () => editRow("medicines", Number(tr.dataset.id))));
+  view.querySelectorAll("[data-leaflet-key]").forEach((b) => b.addEventListener("click", (ev) => {
+    ev.stopPropagation();          // the row itself opens the edit form
+    state.leafletFocus = b.dataset.leafletKey;
+    goTo("leaflets");
+  }));
   const defaultKit = kitSel ?? kits[0]?.id;
   view.querySelectorAll("[data-add-cat]").forEach((b) => b.onclick = () => openForm("medicines", { category: b.dataset.addCat, kit_id: defaultKit }));
   view.querySelectorAll("[data-kit-item]").forEach((b) => b.addEventListener("click", () => {
@@ -1653,7 +1666,7 @@ function leafletGroups() {
   const group = (name) => {
     const key = medKey(name);
     if (!key) return null;
-    if (!groups.has(key)) groups.set(key, { key, names: new Set(), fevers: 0, treatments: 0, lastUsed: "", kits: new Set(), leaflets: [] });
+    if (!groups.has(key)) groups.set(key, { key, names: new Set(), fevers: 0, treatments: 0, lastUsed: "", kits: new Map(), leaflets: [] });
     const g = groups.get(key);
     g.names.add(name.trim());
     return g;
@@ -1668,7 +1681,7 @@ function leafletGroups() {
   }
   for (const m of state.data.medicines.filter((x) => x.category !== "supply")) {
     const g = group(m.name);
-    if (g) g.kits.add(kitName(m.kit_id));
+    if (g) g.kits.set(m.kit_id, kitName(m.kit_id));
   }
   for (const l of state.data.leaflets) {
     const g = group(l.name);
@@ -1705,7 +1718,8 @@ function renderLeaflets(view) {
 
   const card = (g) => {
     const uses = [g.fevers ? `${g.fevers}× in fevers` : "", g.treatments ? `${g.treatments} treatment(s)` : ""].filter(Boolean).join(", ");
-    const facts = [uses && `Used: ${uses}${g.lastUsed ? `, last ${fmtDate(g.lastUsed)}` : ""}`, g.kits.size ? `In kit: ${[...g.kits].join(", ")}` : ""].filter(Boolean);
+    const facts = [uses && `Used: ${uses}${g.lastUsed ? `, last ${fmtDate(g.lastUsed)}` : ""}`].filter(Boolean);
+    const kitLinks = [...g.kits].map(([id, name]) => `<button class="link-btn" data-go-kit="${id}" title="Open this kit">${esc(name)}</button>`).join(", ");
     const body = g.leaflets.map((l) => `<div class="leaflet">
         <div class="row"><b>${esc(l.name)}</b>${l.active_ingredient ? `<span class="muted">${esc(l.active_ingredient)}</span>` : ""}<span class="spacer"></span>
           ${l.source_url ? `<a class="btn" href="${esc(l.source_url)}" target="_blank" rel="noopener noreferrer">Official page</a>` : ""}
@@ -1717,11 +1731,12 @@ function renderLeaflets(view) {
     return `<div class="card drop-zone" data-drop="${esc(g.key)}">
       <div class="row"><h3 style="margin:0">${[...g.names].map((n) => `${esc(n)} <button class="link-btn" title="Fix this name everywhere" data-rename="${esc(n)}">✎ Rename</button>`).join(" · ")}</h3><span class="spacer"></span>
         ${g.leaflets.length ? '<span class="badge ok">leaflet saved</span>' : '<span class="badge warn">no leaflet</span>'}</div>
-      ${facts.length ? `<p class="muted" style="font-size:13px;margin:4px 0">${esc(facts.join(" · "))}</p>` : ""}
+      ${facts.length || g.kits.size ? `<p class="muted" style="font-size:13px;margin:4px 0">${esc(facts.join(" · "))}${facts.length && g.kits.size ? " · " : ""}${g.kits.size ? `In kit: ${kitLinks}` : "Not in any kit"}</p>` : ""}
       ${body}
       <div class="row" style="margin-top:8px">
         ${online ? `<button class="btn" data-cima="${esc(g.key)}" data-q="${esc(shortest(g))}">🔎 Find in CIMA</button>` : ""}
-        <button class="btn" data-add-leaflet="${esc(shortest(g))}">${g.leaflets.length ? "+ Another leaflet" : "+ Add leaflet (photo, PDF or notes)"}</button></div>
+        <button class="btn" data-add-leaflet="${esc(shortest(g))}">${g.leaflets.length ? "+ Another leaflet" : "+ Add leaflet (photo, PDF or notes)"}</button>
+        <button class="btn" data-add-to-kit="${esc(g.key)}">💊 Add to a kit</button></div>
       ${cimaBox(g)}
     </div>`;
   };
@@ -1736,6 +1751,22 @@ function renderLeaflets(view) {
     ${groups.map(card).join("") || '<div class="card empty">No medicines yet. They appear here when you log a fever with a medicine, a treatment or a kit item, or add a leaflet.</div>'}`;
 
   view.querySelector("#add-leaflet").onclick = () => openForm("leaflets");
+  view.querySelectorAll("[data-go-kit]").forEach((b) => b.onclick = () => { state.medKit = Number(b.dataset.goKit); goTo("medicines"); });
+  view.querySelectorAll("[data-add-to-kit]").forEach((b) => b.onclick = () => {
+    const g = groups.find((x) => x.key === b.dataset.addToKit);
+    const l = g.leaflets[0];
+    openForm("medicines", { category: "medicine", name: l ? l.name : shortest(g), active_ingredient: l?.active_ingredient || "",
+      kit_id: state.medKit ?? state.data.kits[0]?.id, notes: l?.nregistro ? `CIMA registration ${l.nregistro}` : "" });
+  });
+  if (state.leafletFocus) {              // arrived from the leaf icon in Kits
+    const target = view.querySelector(`[data-drop="${CSS.escape(state.leafletFocus)}"]`);
+    state.leafletFocus = null;
+    if (target) {
+      target.classList.add("focus");
+      target.scrollIntoView({ block: "center" });
+      setTimeout(() => target.classList.remove("focus"), 2500);
+    }
+  }
   view.querySelectorAll("[data-rename]").forEach((b) => b.onclick = async () => {
     const from = b.dataset.rename;
     const to = (prompt(`Correct name for “${from}”.\nIt changes in every fever reading, treatment, kit item and leaflet that uses it.`, from) || "").trim();

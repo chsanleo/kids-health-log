@@ -1,5 +1,6 @@
 // Checks the LMS functions used by the page against WHO published values.
 // Run: node tests/test_growth_math.js
+// Author: chsanleo@gmail.com
 "use strict";
 const fs = require("fs");
 const path = require("path");

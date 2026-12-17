@@ -153,6 +153,11 @@ Each kit has two lists:
 - **Supplies and devices → + Supply**: thermometer, plasters, gauze, saline vials... (name,
   quantity, expiry if it has one).
 
+Each medicine has a sheet icon next to its name: **📄** opens its leaflet in Home → Leaflets;
+**📄+** (faded) means it has none yet and takes you to its card to find it in CIMA or add a
+photo. A medicine and a leaflet are linked by the first word of their names (*Apiretal* and
+*APIRETAL 100 mg/ml SOLUCION ORAL* go together).
+
 The recommended kit on the right is checked against the selected kit, split into medicines and
 supplies; **+ Add** fills the form for that kit. **only to review** shows what is expired or
 about to. A kit can only be deleted when it is empty, and there is always at least one.
@@ -174,6 +179,9 @@ medicine (*Apiretal* and *Apiretal 100 mg/ml*). Medicines without a leaflet come
 Children's doses usually depend on weight. If the paediatrician gave you a different dose, that
 one counts: write it in **Notes**.
 
+- **💊 Add to a kit** opens the kit item form with the name (and the CIMA registration number,
+  if the leaflet came from CIMA) already filled in; pick the kit and add expiry and quantity.
+  **In kit: Home** on the card opens that kit.
 - **Drag a photo or PDF onto a card** to attach it to that medicine's leaflet (created if it
   does not exist yet).
 - **✎ Rename** next to a name fixes a typo everywhere at once: every fever reading, treatment,
@@ -423,3 +431,7 @@ Regenerate the WHO file:
 pip download rcpchgrowth==4.6.6 --no-deps -d /tmp/rc
 python3 tools/build_who_data.py /tmp/rc/rcpchgrowth-4.6.6-py3-none-any.whl app/static/who_lms.json
 ```
+
+---
+
+Author: chsanleo@gmail.com

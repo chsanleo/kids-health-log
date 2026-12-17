@@ -1,4 +1,6 @@
+# Kids Health Log. Author: chsanleo@gmail.com
 FROM python:3.12-slim
+LABEL org.opencontainers.image.authors="chsanleo@gmail.com"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

@@ -1,4 +1,7 @@
-"""End-to-end tests for the Kids Health Log server (standard library only)."""
+"""End-to-end tests for the Kids Health Log server (standard library only).
+
+Author: chsanleo@gmail.com
+"""
 import base64
 import io
 import json
